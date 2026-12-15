@@ -11,10 +11,10 @@ go 1.25.0
 
 require (
 	github.com/BurntSushi/toml v1.4.1-0.20240526193622-a339e1f7089c
-	github.com/klauspost/compress v1.18.5
+	github.com/klauspost/compress v1.18.7
 	github.com/pierrec/lz4/v4 v4.1.26
-	golang.org/x/crypto v0.49.0
-	golang.org/x/sys v0.42.0
+	golang.org/x/crypto v0.52.0
+	golang.org/x/sys v0.45.0
 	gvisor.dev/gvisor v0.0.0-20250523182742-eede7a881b20
 )
 
