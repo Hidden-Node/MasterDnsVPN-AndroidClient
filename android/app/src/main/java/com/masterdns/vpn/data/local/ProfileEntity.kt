@@ -13,7 +13,7 @@ data class ProfileEntity(
     val protocolType: String = "SOCKS5",  // SOCKS5 or TCP
     val listenPort: Int = 18000,
     val resolvers: String = "",       // newline-separated list
-    val resolverBalancingStrategy: Int = 3,
+    val resolverBalancingStrategy: Int = 9,
     val packetDuplicationCount: Int = 3,
     val setupPacketDuplicationCount: Int = 4,
     val uploadCompression: Int = 0,

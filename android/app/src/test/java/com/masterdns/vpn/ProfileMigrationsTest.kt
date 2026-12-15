@@ -34,15 +34,21 @@ class ProfileMigrationsTest {
     }
 
     @Test
-    fun `registers migration 1 to 2`() {
+    fun `registers migrations 1 to 2 and 2 to 3`() {
         val ranges = ProfileMigrations.ALL.map { it.startVersion to it.endVersion }
-        assertThat(ranges).containsExactly(1 to 2)
+        assertThat(ranges).containsExactly(1 to 2, 2 to 3)
     }
 
     @Test
     fun `MIGRATION_1_2_CORE has correct versions`() {
         assertThat(ProfileMigrations.MIGRATION_1_2_CORE.startVersion).isEqualTo(1)
         assertThat(ProfileMigrations.MIGRATION_1_2_CORE.endVersion).isEqualTo(2)
+    }
+
+    @Test
+    fun `MIGRATION_2_3_CORE has correct versions`() {
+        assertThat(ProfileMigrations.MIGRATION_2_3_CORE.startVersion).isEqualTo(2)
+        assertThat(ProfileMigrations.MIGRATION_2_3_CORE.endVersion).isEqualTo(3)
     }
 
     @Test

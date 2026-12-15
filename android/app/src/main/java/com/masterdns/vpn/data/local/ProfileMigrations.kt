@@ -127,7 +127,9 @@ object ProfileMigrations {
 
     val MIGRATION_1_2_CORE = object : Migration(1, 2) {
         override fun migrate(db: SupportSQLiteDatabase) {
-            db.execSQL("ALTER TABLE profiles ADD COLUMN subscriptionId INTEGER")
+            if (!hasColumn(db, "profiles", "subscriptionId")) {
+                db.execSQL("ALTER TABLE profiles ADD COLUMN subscriptionId INTEGER")
+            }
             db.execSQL(
                 """
                 CREATE TABLE IF NOT EXISTS subscriptions (
@@ -142,13 +144,42 @@ object ProfileMigrations {
         }
     }
 
+    val MIGRATION_2_3_CORE = object : Migration(2, 3) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                UPDATE profiles
+                SET resolverBalancingStrategy = 9
+                WHERE resolverBalancingStrategy = 3
+                   OR resolverBalancingStrategy < 1
+                   OR resolverBalancingStrategy > 9
+                """.trimIndent()
+            )
+        }
+    }
+
+    private fun hasColumn(db: SupportSQLiteDatabase, table: String, column: String): Boolean {
+        db.query("PRAGMA table_info($table)").use { cursor ->
+            val nameIdx = cursor.getColumnIndex("name")
+            while (cursor.moveToNext()) {
+                val colName = if (nameIdx >= 0) cursor.getString(nameIdx) else cursor.getString(1)
+                if (colName == column) return true
+            }
+        }
+        return false
+    }
+
     fun migration1To2(context: Context): Migration =
         SafetyExportMigration(context, 1, 2, MIGRATION_1_2_CORE)
 
+    fun migration2To3(context: Context): Migration =
+        SafetyExportMigration(context, 2, 3, MIGRATION_2_3_CORE)
+
     fun all(context: Context): Array<Migration> = arrayOf(
-        migration1To2(context)
+        migration1To2(context),
+        migration2To3(context)
     )
 
     // Static array without context wrapping for tests and inspectability
-    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2_CORE)
+    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2_CORE, MIGRATION_2_3_CORE)
 }
