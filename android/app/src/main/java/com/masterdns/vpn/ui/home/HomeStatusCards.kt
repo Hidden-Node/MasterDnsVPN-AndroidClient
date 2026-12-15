@@ -48,6 +48,7 @@ fun MdvConnectionTelemetryCard(
     connectionWarning: String? = null
 ) {
     val scanStatus by VpnManager.scanStatus.collectAsState()
+    val runtimeSnapshot by VpnManager.runtimeSnapshot.collectAsState()
     val upBps by VpnManager.uploadSpeedBps.collectAsState()
     val downBps by VpnManager.downloadSpeedBps.collectAsState()
     val uploadTotalBytes by VpnManager.uploadTotalBytes.collectAsState()
@@ -132,8 +133,8 @@ fun MdvConnectionTelemetryCard(
                 }
             }
 
-            // Scanning Progress Section
-            if (scanStatus.scanning || isConnecting) {
+            // Scanning Progress Section (only during CONNECTING)
+            if (isConnecting) {
                 androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(MdvSpace.S3))
                 androidx.compose.material3.Surface(
                     shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
@@ -209,6 +210,54 @@ fun MdvConnectionTelemetryCard(
                                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                             )
                         }
+                    }
+                }
+            }
+
+            // Compact FastStart Background Scan bar while CONNECTED
+            val showBackgroundScan = vpnState == VpnManager.VpnState.CONNECTED &&
+                !runtimeSnapshot.firstPassComplete &&
+                runtimeSnapshot.remainingUntested > 0 &&
+                runtimeSnapshot.configuredPaths > 0
+            if (showBackgroundScan) {
+                val bgProgress = (runtimeSnapshot.completedAttempts.toFloat() /
+                    runtimeSnapshot.configuredPaths.toFloat()).coerceIn(0f, 1f)
+                androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(MdvSpace.S3))
+                androidx.compose.material3.Surface(
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+                    color = MdvColor.SurfaceHigh,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = MdvSpace.S3, vertical = MdvSpace.S2)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = stringResource(R.string.home_status_background_scan),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MdvColor.OnSurfaceVariant
+                            )
+                            Text(
+                                text = "${runtimeSnapshot.completedAttempts} / ${runtimeSnapshot.configuredPaths}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MdvColor.PrimaryContainer,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(6.dp))
+                        LinearProgressIndicator(
+                            progress = { bgProgress },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(4.dp),
+                            color = MdvColor.PrimaryDim,
+                            trackColor = MdvColor.SurfaceBright,
+                            strokeCap = androidx.compose.ui.graphics.StrokeCap.Round
+                        )
                     }
                 }
             }

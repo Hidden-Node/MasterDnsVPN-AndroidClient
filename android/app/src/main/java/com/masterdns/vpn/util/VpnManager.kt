@@ -64,6 +64,9 @@ object VpnManager {
     private val _activeResolvers = MutableStateFlow<List<String>>(emptyList())
     val activeResolvers: StateFlow<List<String>> = _activeResolvers.asStateFlow()
 
+    private val _runtimeSnapshot = MutableStateFlow(RuntimeSnapshot())
+    val runtimeSnapshot: StateFlow<RuntimeSnapshot> = _runtimeSnapshot.asStateFlow()
+
     private val _uploadSpeedBps = MutableStateFlow(0L)
     val uploadSpeedBps: StateFlow<Long> = _uploadSpeedBps.asStateFlow()
     private val _downloadSpeedBps = MutableStateFlow(0L)
@@ -94,6 +97,7 @@ object VpnManager {
     private const val LOG_EMIT_DELAY_MS = 150L
     private val monitorScope = CoroutineScope(Dispatchers.Default)
     private var trafficMonitorJob: Job? = null
+    private var runtimeStatsPollJob: Job? = null
     private var logEmitJob: Job? = null
     private val logBufferLock = Any()
     private val logBuffer = ArrayDeque<LogEntry>(MAX_LOG_LINES)
@@ -155,6 +159,7 @@ object VpnManager {
             _uploadTotalBytes.value = 0L
             _downloadTotalBytes.value = 0L
             _connectionWarning.value = null
+            startRuntimeStatsPolling()
         }
         if (newState == VpnState.CONNECTED || newState == VpnState.DISCONNECTED || newState == VpnState.ERROR) {
             _connectionWarning.value = null
@@ -165,6 +170,56 @@ object VpnManager {
                 lastDecision = "",
                 scanning = false
             )
+            startRuntimeStatsPolling()
+        }
+        if (newState == VpnState.DISCONNECTED || newState == VpnState.ERROR) {
+            stopRuntimeStatsPolling()
+            _runtimeSnapshot.value = RuntimeSnapshot()
+            _activeResolvers.value = emptyList()
+        }
+    }
+
+    private fun startRuntimeStatsPolling() {
+        if (runtimeStatsPollJob?.isActive == true) return
+        runtimeStatsPollJob = monitorScope.launch {
+            while (isActive) {
+                val rawJson = runCatching { Mobile.getRuntimeStatsJSON() }.getOrNull()
+                val snapshot = RuntimeStatsParser.parse(rawJson)
+                if (snapshot != null && isActive) {
+                    applyRuntimeSnapshot(snapshot)
+                }
+                delay(1000L)
+            }
+        }
+    }
+
+    private fun stopRuntimeStatsPolling() {
+        runtimeStatsPollJob?.cancel()
+        runtimeStatsPollJob = null
+    }
+
+    internal fun applyRuntimeSnapshot(snapshot: RuntimeSnapshot) {
+        if (_runtimeSnapshot.value != snapshot) {
+            _runtimeSnapshot.value = snapshot
+        }
+        val activeEndpoints = snapshot.resolvers
+            .asSequence()
+            .filter { it.status == ResolverStatus.ACTIVE }
+            .map { it.resolver }
+            .distinct()
+            .toList()
+        if (_activeResolvers.value != activeEndpoints) {
+            _activeResolvers.value = activeEndpoints
+        }
+        val prevScan = _scanStatus.value
+        val nextScan = prevScan.copy(
+            activeResolvers = snapshot.activeCount,
+            syncedUploadMtu = if (snapshot.syncedUploadMtu > 0) snapshot.syncedUploadMtu else prevScan.syncedUploadMtu,
+            syncedDownloadMtu = if (snapshot.syncedDownloadMtu > 0) snapshot.syncedDownloadMtu else prevScan.syncedDownloadMtu,
+            scanTotalFromCore = if (snapshot.configuredPaths > 0) snapshot.configuredPaths else prevScan.scanTotalFromCore
+        )
+        if (nextScan != prevScan) {
+            _scanStatus.value = nextScan
         }
     }
 
@@ -338,6 +393,7 @@ object VpnManager {
         clearError()
         _scanStatus.value = ScanStatus(scanning = true)
         _activeResolvers.value = emptyList()
+        _runtimeSnapshot.value = RuntimeSnapshot()
 
         val intent = Intent(context, MasterDnsVpnService::class.java).apply {
             action = MasterDnsVpnService.ACTION_CONNECT
@@ -377,12 +433,10 @@ object VpnManager {
     private fun parseScanLine(line: String) {
         val prev = ScanStateBundle(
             scanStatus = _scanStatus.value,
-            activeResolvers = _activeResolvers.value,
             connectionWarning = _connectionWarning.value
         )
         val next = ScanStateReducer.reduce(prev, line)
         if (next.scanStatus != prev.scanStatus) _scanStatus.value = next.scanStatus
-        if (next.activeResolvers != prev.activeResolvers) _activeResolvers.value = next.activeResolvers
         if (next.connectionWarning != prev.connectionWarning) _connectionWarning.value = next.connectionWarning
     }
 
