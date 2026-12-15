@@ -20,7 +20,7 @@
     <string name="settings_editing_profile">در حال ویرایش پروفایل: %1$s</string>
     <string name="settings_saved_msg">تنظیمات پروفایل ذخیره و اعمال شد</string>
     <string name="settings_toml_exported_msg">فایل TOML صادر شد</string>
-    <string name="settings_toml_imported_msg">فایل TOML در فرم وارد شد</string>
+    <string name="settings_toml_imported_msg">فایل TOML وارد و ذخیره شد</string>
     <string name="settings_resolvers_imported_stats_msg">ریزالورها وارد شدند: %1$s</string>
     <string name="settings_resolvers_empty_msg">هیچ ریزالور قابل استفاده‌ای در فایل یافت نشد</string>
     <string name="settings_mtu_destination_msg">محل ذخیره فایل MTU انتخاب شد</string>
@@ -91,6 +91,7 @@
     <string name="home_howto_body">برنامه MasterDnsVPN چیست؟\nنرم‌افزار MasterDnsVPN یک سیستم تونل‌سازی پیشرفته مبتنی بر پروتکل DNS است که ترافیک اینترنت شما را داخل پرس‌وجوهای استاندارد DNS (پورت 53 UDP) بسته‌بندی و رمزنگاری می‌کند. این فناوری به شما امکان می‌دهد حتی در سخت‌ترین شرایط فیلترینگ، قطعی‌های سراسری اینترنت و محدودیت‌های پهنای‌باند بین‌الملل، ارتباط اینترنتی پایدار برقرار کنید؛ زیرا اینترنت در هر شرایطی برای کارکرد اولیه نیاز به عبور بسته‌های DNS دارد.\n\nویژگی‌های فنی برجسته:\n• عبور هم‌زمان از چند مسیر (Multipath) برای افزایش سرعت و پایداری.\n• ارسال تکراری بسته‌ها (Packet Duplication) برای جلوگیری از قطعی در شبکه‌های ضعیف.\n• توزیع بار هوشمند بین چندین DNS Resolver فعال بر اساس پینگ و میزان پکت‌لاس.\n• الگوریتم سبک ARQ برای بازیابی خودکار داده‌های از دست رفته.\n\nپیش‌نیازها:\nبرای استفاده دو راه پیش رو دارید:\n۱) استفاده از کانفیگ آماده: اگر مدیر سرور یا یکی از دوستان به شما مشخصات اتصال داده است، مستقیماً به مرحله راه‌اندازی بروید.\n۲) راه‌اندازی سرور شخصی:\n• یک سرور لینوکس (VPS) و یک دامنه تهیه کنید.\n• در پنل دامنه خود (مثلاً Cloudflare با حالت DNS-Only):\n  - یک رکورد A بسازید: ns.example.com به سمت IP سرور.\n  - یک رکورد NS بسازید: v.example.com به سمت ns.example.com.\n• اسکریپت نصب سرور را در ترمینال لینوکس اجرا کنید:\n  bash &lt;(curl -Ls https://raw.githubusercontent.com/masterking32/MasterDnsVPN/main/server_linux_install.sh)\n• کلید رمزنگاری (ENCRYPTION_KEY) نمایش‌داده‌شده را یادداشت کنید.\n\nمراحل راه‌اندازی در برنامه (گام‌به‌گام):\n۱. به تب «پروفایل‌ها» (Profiles) در پایین صفحه بروید.\n۲. دکمه «ایجاد پروفایل» را لمس کنید (یا از دکمه وارد کردن کانفیگ استفاده نمایید).\n۳. نامی دلخواه برای پروفایل بنویسید.\n۴. در بخش «دامنه»، ساب‌دامنه تونل خود را وارد کنید (مثلاً v.example.com).\n۵. در بخش «کلید رمزنگاری»، کلید دریافت شده از سرور را وارد نمایید.\n۶. در بخش «DNS Resolvers»، لیست آدرس‌های ریزالور را وارد کنید (هر آدرس در یک خط؛ مثلاً 8.8.8.8 یا 1.1.1.1:53 یا ریزالورهای ارائه‌دهنده اینترنت خودتان).\n۷. پروفایل را ذخیره کرده و آن را «انتخاب» (Select) کنید. (نکته: پروفایل‌ها به طور پیش‌فرض با متد ۱=XOR ذخیره می‌شوند. برای تغییر متد به ChaCha20 یا AES، پس از ذخیره به تب «تنظیمات» بروید.)\n۸. به تب «خانه» بازگردید و دکمه دایره‌ای بزرگ اتصال را لمس کنید. در صورت درخواست دسترسی VPN توسط اندروید، آن را تأیید نمایید.\n\nقابلیت‌ها و تنظیمات پیشرفته:\n• تفکیک ترافیک برنامه‌ها (Split Tunneling): می‌توانید مشخص کنید چه برنامه‌هایی از تونل عبور کنند (مثلاً مرورگرها یا پیام‌رسان‌ها) و برنامه‌های داخلی یا بانکی را مستثنی کنید.\n• پروکسی داخلی SOCKS5: هنگام اتصال VPN، پروکسی محلی روی آدرس 127.0.0.1:18000 فعال است و می‌توانید برنامه‌ها را مستقیماً به آن متصل کنید.\n\nنکات کلیدی و رفع اشکال:\n• کیفیت ریزالورها: پایداری و سرعت تونل ارتباط مستقیم با کیفیت DNS سرورهای انتخابی دارد؛ پیشنهاد می‌شود چند ریزالور فعال و پرسرعت تنظیم کنید.\n• کارکرد در شرایط قطعی سراسری: در زمان اعمال محدودیت‌های شدید اینترنت بین‌الملل، از ریزالورهای داخلی اپراتورهای خودتان استفاده نمایید.\n• طول دامنه: ساب‌دامنه هرچه کوتاه‌تر باشد، حجم دیتای مفید در هر بسته DNS بیشتر خواهد بود.\n• عدم اتصال: از باز بودن پورت 53 UDP روی سرور، عدم تداخل با systemd-resolved، و تطابق دقیق کلید رمزنگاری اطمینان حاصل کنید و تب «گزارش‌ها» را بررسی نمایید.</string>
     <string name="home_status_session">نشست</string>
     <string name="home_status_dns_scan">اسکن DNS</string>
+    <string name="home_status_background_scan">اسکن پس‌زمینه</string>
     <string name="home_status_valid">معتبر:</string>
     <string name="home_status_rejected">رد شده:</string>
     <string name="home_status_download">↓ دانلود</string>
@@ -127,6 +128,7 @@
     <string name="profiles_resolvers_label">ریزالورها (هر کدام در یک خط)</string>
     <string name="profiles_invalid_toml_msg">فایل TOML نامعتبر است: DOMAIN یا ENCRYPTION_KEY یافت نشد</string>
     <string name="profiles_toml_imported_msg">فایل TOML در فرم پروفایل بارگذاری شد</string>
+    <string name="profiles_toml_extra_settings_loaded">%1$d تنظیم اضافی از فایل TOML بارگذاری شد</string>
     <string name="profiles_resolvers_empty_msg">فایل ریزالورها خالی است</string>
     <string name="profiles_resolvers_imported_stats_msg">ریزالورها وارد شدند: %1$s</string>
     <string name="profiles_resolvers_import_preview_title">پیش‌نمایش ریزالورهای وارد شده</string>
@@ -143,6 +145,22 @@
     <string name="resolvers_none_to_share">ریزالور فعالی برای اشتراک‌گذاری وجود ندارد</string>
     <string name="resolvers_share_desc">اشتراک‌گذاری ریزالورها</string>
     <string name="resolvers_empty">هنوز ریزالور فعالی یافت نشده است.</string>
+    <string name="resolvers_empty_standby">ریزالور آماده‌باشی وجود ندارد.</string>
+    <string name="resolvers_filter_active">فعال (%1$d)</string>
+    <string name="resolvers_filter_standby">آماده‌باش (%1$d)</string>
+    <string name="resolvers_filter_all">همه (%1$d)</string>
+    <string name="resolvers_summary_active">فعال</string>
+    <string name="resolvers_summary_standby">آماده‌باش</string>
+    <string name="resolvers_summary_streams">استریم‌ها</string>
+    <string name="resolvers_summary_loss">افت بسته</string>
+    <string name="resolvers_metric_speed">سرعت</string>
+    <string name="resolvers_metric_score">امتیاز</string>
+    <string name="resolvers_metric_rtt">پینگ</string>
+    <string name="resolvers_metric_loss">افت</string>
+    <string name="resolvers_metric_packets">ارسال / تأیید</string>
+    <string name="resolvers_metric_streams">استریم</string>
+    <string name="resolvers_status_active">فعال</string>
+    <string name="resolvers_status_standby">آماده‌باش</string>
     <string name="resolvers_import_stats">%1$d قابل استفاده، %2$d تکراری، %3$d نامعتبر</string>
     <string name="resolvers_import_stats_capped">%1$d قابل استفاده، %2$d تکراری، %3$d نامعتبر (محدود شده)</string>
     <string name="logs_share">اشتراک‌گذاری لاگ‌ها</string>
@@ -196,6 +214,7 @@
     <string name="settings_section_resolver">ریزالور</string>
     <string name="settings_section_compression">فشرده‌سازی</string>
     <string name="settings_section_mtu">MTU</string>
+    <string name="settings_section_micro_burst">تست Micro-Burst</string>
     <string name="settings_section_runtime">زمان اجرا</string>
     <string name="settings_section_arq">ARQ</string>
     <string name="settings_section_logging">ثبت لاگ</string>
@@ -215,6 +234,7 @@
     <string name="settings_option_resolver_balancing_strategy_6">۶ - packet loss سپس تاخیر</string>
     <string name="settings_option_resolver_balancing_strategy_7">۷ - تصادفی میان برترین‌های با کمترین packet loss</string>
     <string name="settings_option_resolver_balancing_strategy_8">۸ - چرخشی میان برترین‌های با کمترین packet loss</string>
+    <string name="settings_option_resolver_balancing_strategy_9">۹ - رتبه‌بندی امتیاز مشترک (پیش‌فرض)</string>
     <string name="settings_option_log_level_debug">DEBUG</string>
     <string name="settings_option_log_level_info">INFO</string>
     <string name="settings_option_log_level_warn">WARN</string>
@@ -242,7 +262,8 @@
     <string name="settings_helper_setup_packet_duplication_count">تعداد تکرار ارسال پکت در زمان راه‌اندازی</string>
     <string name="settings_helper_stream_resolver_failover_resend_threshold">تعداد ارسال مجدد قبل از تغییر ریزالور استریم</string>
     <string name="settings_helper_stream_resolver_failover_cooldown">زمان انتظار تغییر ریزالور به ثانیه</string>
-    <string name="settings_helper_recheck_inactive_servers_enabled">بررسی مجدد ریزالورهای غیرفعال</string>
+    <string name="settings_helper_recheck_inactive_servers_enabled">بررسی مجدد ریزالورهای غیرفعال (فعال‌سازی FastStart)</string>
+    <string name="settings_helper_auto_save_ranked_resolvers">ذخیره خودکار برترین ریزالورها برای اتصال سریع (FastStart)</string>
     <string name="settings_helper_auto_disable_timeout_servers">غیرفعال‌سازی خودکار ریزالورهای دارای تایم‌اوت</string>
     <string name="settings_helper_auto_disable_timeout_window_seconds">پنجره زمانی تشخیص تایم‌اوت به ثانیه</string>
     <string name="settings_helper_base_encode_data">استفاده از داده‌های کدگذاری‌شده پایه</string>
@@ -264,6 +285,15 @@
     <string name="settings_helper_mtu_removed_server_log_format">فرمت لاگ هنگام حذف ریزالور</string>
     <string name="settings_helper_mtu_added_server_log_format">فرمت لاگ هنگام اضافه شدن مجدد ریزالور</string>
     <string name="settings_helper_mtu_reactive_added_server_log_format">فرمت لاگ هنگام اضافه شدن پس از بررسی واکنشی</string>
+    <string name="settings_helper_micro_burst_test_enabled">اجرای تست سرعت Micro-Burst پس از تست MTU</string>
+    <string name="settings_helper_micro_burst_packet_count">تعداد پکت‌های تست Micro-Burst برای هر ریزالور (۲ تا ۳۲)</string>
+    <string name="settings_helper_micro_burst_parallelism">تعداد تست‌های همزمان Micro-Burst (پیشنهاد اندروید: ۶ تا ۸)</string>
+    <string name="settings_helper_max_active_resolvers">حداکثر تعداد ریزالور فعال در استخر اصلی (۰ = نامحدود)</string>
+    <string name="settings_helper_max_burst_loss_ratio">حداکثر نسبت افت بسته مجاز در تست Burst (۰٫۲۰ = ۲۰٪)</string>
+    <string name="settings_helper_min_burst_throughput_kbps">حداقل سرعت مجاز در تست Burst به کیلوبایت بر ثانیه (۰ = غیرفعال)</string>
+    <string name="settings_helper_recheck_burst_test_enabled">بررسی سرعت با تست Burst هنگام بازبینی پس‌زمینه</string>
+    <string name="settings_helper_recheck_burst_packet_count">تعداد پکت‌های تست Burst هنگام بازبینی پس‌زمینه</string>
+    <string name="settings_helper_runtime_stats_interval_seconds">فاصله زمانی ثبت جدول آمار لحظه‌ای ریزالورها به ثانیه (۰ = غیرفعال)</string>
     <string name="settings_helper_rx_tx_workers">تعداد پردازشگرهای ترکیبی دریافت/ارسال (RX/TX)</string>
     <string name="settings_helper_tunnel_process_workers">تعداد پردازشگرهای تونل</string>
     <string name="settings_helper_tunnel_packet_timeout_seconds">مهلت زمانی بسته به ثانیه</string>

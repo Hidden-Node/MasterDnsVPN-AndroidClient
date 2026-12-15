@@ -20,7 +20,7 @@
     <string name="settings_editing_profile">Редактирование профиля: %1$s</string>
     <string name="settings_saved_msg">Настройки профиля сохранены и применены</string>
     <string name="settings_toml_exported_msg">TOML экспортирован</string>
-    <string name="settings_toml_imported_msg">TOML импортирован в форму</string>
+    <string name="settings_toml_imported_msg">TOML импортирован и сохранён</string>
     <string name="settings_resolvers_imported_stats_msg">Резолверы импортированы: %1$s</string>
     <string name="settings_resolvers_empty_msg">В этом файле не найдено подходящих резолверов</string>
     <string name="settings_mtu_destination_msg">Место экспорта MTU выбрано</string>
@@ -91,6 +91,7 @@
     <string name="home_howto_body">Что такое MasterDnsVPN?\nMasterDnsVPN — это передовой протокол VPN на основе DNS-туннелирования, который инкапсулирует и шифрует интернет-трафик внутри стандартных DNS-запросов и ответов (UDP-порт 53). Он обеспечивает устойчивую связь даже в условиях жесткой цензуры, масштабных сетевых отключений и блокировок, когда стандартные протоколы полностью заблокированы, поскольку передача базовых DNS-запросов жизненно необходима для работы сетей.\n\nКлючевые преимущества:\n• Многопутевая передача (Multipath) для повышенной скорости и надежности.\n• Дублирование пакетов (Packet Duplication) для предотвращения разрывов на нестабильных каналах.\n• Интеллектуальная балансировка нагрузки между DNS-резолверами с учетом задержки и потерь.\n• Легковесный механизм ARQ для быстрого восстановления потерянных пакетов.\n\nПредварительные требования:\n1) Готовая конфигурация: если вам предоставили параметры подключения, сразу переходите к настройке в приложении.\n2) Собственный сервер:\n• Необходим VPS с Linux и доменное имя.\n• В настройках DNS домена (например, в Cloudflare в режиме DNS-Only):\n  - Создайте запись A: ns.example.com на IP-адрес вашего VPS.\n  - Создайте запись NS: v.example.com на ns.example.com.\n• Выполните команду автоматической установки на сервере:\n  bash &lt;(curl -Ls https://raw.githubusercontent.com/masterking32/MasterDnsVPN/main/server_linux_install.sh)\n• Сохраните полученный ключ шифрования (ENCRYPTION_KEY).\n\nПошаговое руководство по настройке:\n1. Перейдите на вкладку «Профили» в нижней панели.\n2. Нажмите «Создать профиль» (или используйте импорт).\n3. Укажите удобное имя профиля.\n4. В поле «DOMAINS» введите ваш туннельный поддомен (например, v.example.com).\n5. В поле «ENCRYPTION_KEY» вставьте ключ шифрования с сервера.\n6. В разделе «DNS Resolvers» введите список рабочих резолверов (по одному IP или IP:PORT в строке, например, 8.8.8.8, 1.1.1.1:53 или резолверы вашего провайдера).\n7. Сохраните и выберите созданный профиль. (По умолчанию используется шифрование 1=XOR. Для перехода на ChaCha20 или AES измените параметры во вкладке «Настройки»).\n8. Вернитесь на главную вкладку и нажмите круглую кнопку подключения. Предоставьте разрешение на VPN в системе Android.\n\nДополнительные возможности:\n• Раздельное туннелирование: выбирайте, какие приложения будут работать через VPN, исключая локальные и банковские сервисы.\n• Встроенный SOCKS5-прокси: при активном туннеле доступен локальный прокси на 127.0.0.1:18000 для прямого подключения сторонних приложений.\n\nСоветы и решение проблем:\n• Качество резолверов: скорость напрямую зависит от используемых DNS-серверов. Указывайте несколько быстрых адресов.\n• Работа при жестких блокировках: при отключении внешнего интернета используйте локальные резолверы интернет-провайдера.\n• Длина домена: чем короче поддомен, тем больше полезных данных помещается в один DNS-пакет.\n• Нет подключения: проверьте доступность UDP-порта 53 на сервере, отключите конфликтующий systemd-resolved, сверьте ключ шифрования и изучите вкладку «Логи».</string>
     <string name="home_status_session">СЕАНС</string>
     <string name="home_status_dns_scan">Сканирование DNS</string>
+    <string name="home_status_background_scan">Фоновое сканирование</string>
     <string name="home_status_valid">Допустимо:</string>
     <string name="home_status_rejected">Отклонено:</string>
     <string name="home_status_download">↓ ЗАГРУЗКА</string>
@@ -127,6 +128,7 @@
     <string name="profiles_resolvers_label">Резолверы (по одному в строке)</string>
     <string name="profiles_invalid_toml_msg">Недопустимый TOML: DOMAIN или ENCRYPTION_KEY не найдены</string>
     <string name="profiles_toml_imported_msg">TOML импортирован в профиль</string>
+    <string name="profiles_toml_extra_settings_loaded">Загружено ещё %1$d параметров из TOML</string>
     <string name="profiles_resolvers_empty_msg">Файл резолверов пуст</string>
     <string name="profiles_resolvers_imported_stats_msg">Резолверы импортированы: %1$s</string>
     <string name="profiles_resolvers_import_preview_title">Предпросмотр импорта резолверов</string>
@@ -143,6 +145,22 @@
     <string name="resolvers_none_to_share">Нет активных резолверов для отправки</string>
     <string name="resolvers_share_desc">Поделиться резолверами</string>
     <string name="resolvers_empty">Активные резолверы пока не найдены.</string>
+    <string name="resolvers_empty_standby">Нет резервных резолверов.</string>
+    <string name="resolvers_filter_active">Активные (%1$d)</string>
+    <string name="resolvers_filter_standby">Резерв (%1$d)</string>
+    <string name="resolvers_filter_all">Все (%1$d)</string>
+    <string name="resolvers_summary_active">Активные</string>
+    <string name="resolvers_summary_standby">Резерв</string>
+    <string name="resolvers_summary_streams">Потоки</string>
+    <string name="resolvers_summary_loss">Потери</string>
+    <string name="resolvers_metric_speed">Скорость</string>
+    <string name="resolvers_metric_score">Оценка</string>
+    <string name="resolvers_metric_rtt">RTT</string>
+    <string name="resolvers_metric_loss">Потери</string>
+    <string name="resolvers_metric_packets">Отпр. / Подтв.</string>
+    <string name="resolvers_metric_streams">Потоки</string>
+    <string name="resolvers_status_active">ACTIVE</string>
+    <string name="resolvers_status_standby">STANDBY</string>
     <string name="resolvers_import_stats">%1$d доступно, %2$d дубликатов, %3$d недействительно</string>
     <string name="resolvers_import_stats_capped">%1$d доступно, %2$d дубликатов, %3$d недействительно (ограничено)</string>
     <string name="logs_share">Поделиться журналами</string>
@@ -196,6 +214,7 @@
     <string name="settings_section_resolver">Резолвер</string>
     <string name="settings_section_compression">Сжатие</string>
     <string name="settings_section_mtu">MTU</string>
+    <string name="settings_section_micro_burst">Micro-Burst</string>
     <string name="settings_section_runtime">Среда выполнения</string>
     <string name="settings_section_arq">ARQ</string>
     <string name="settings_section_logging">Журналирование</string>
@@ -215,6 +234,7 @@
     <string name="settings_option_resolver_balancing_strategy_6">6 - Потери, затем задержка</string>
     <string name="settings_option_resolver_balancing_strategy_7">7 - Случайно среди лучших по потерям</string>
     <string name="settings_option_resolver_balancing_strategy_8">8 - Раунд-робин среди лучших по потерям</string>
+    <string name="settings_option_resolver_balancing_strategy_9">9 - Общий рейтинг оценки (по умолчанию)</string>
     <string name="settings_option_log_level_debug">DEBUG</string>
     <string name="settings_option_log_level_info">INFO</string>
     <string name="settings_option_log_level_warn">WARN</string>
@@ -242,7 +262,8 @@
     <string name="settings_helper_setup_packet_duplication_count">Количество дубликатов пакетов при установке соединения</string>
     <string name="settings_helper_stream_resolver_failover_resend_threshold">Количество повторов до переключения потока</string>
     <string name="settings_helper_stream_resolver_failover_cooldown">Время восстановления после сбоя в секундах</string>
-    <string name="settings_helper_recheck_inactive_servers_enabled">Повторная проверка неактивных резолверов</string>
+    <string name="settings_helper_recheck_inactive_servers_enabled">Повторная проверка неактивных резолверов (включает FastStart)</string>
+    <string name="settings_helper_auto_save_ranked_resolvers">Автосохранение лучших резолверов для FastStart</string>
     <string name="settings_helper_auto_disable_timeout_servers">Автоотключение зависших резолверов</string>
     <string name="settings_helper_auto_disable_timeout_window_seconds">Окно ожидания тайм-аута в секундах</string>
     <string name="settings_helper_base_encode_data">Использовать кодированные полезные данные</string>
@@ -264,6 +285,15 @@
     <string name="settings_helper_mtu_removed_server_log_format">Формат записи в журнале при удалении резолвера</string>
     <string name="settings_helper_mtu_added_server_log_format">Формат записи в журнале при возврате резолвера</string>
     <string name="settings_helper_mtu_reactive_added_server_log_format">Формат записи в журнале при возврате резолвера после реактивной проверки</string>
+    <string name="settings_helper_micro_burst_test_enabled">Запускать тест скорости Micro-Burst после проверки MTU</string>
+    <string name="settings_helper_micro_burst_packet_count">Число конвейерных запросов на резолвер в burst-тесте (2–32)</string>
+    <string name="settings_helper_micro_burst_parallelism">Параллелизм burst-тестов (6–8 рекомендуется для Android)</string>
+    <string name="settings_helper_max_active_resolvers">Макс. активных резолверов в основном пуле (0 = без лимита)</string>
+    <string name="settings_helper_max_burst_loss_ratio">Макс. допустимая доля потерь в burst-тесте (0.20 = 20%)</string>
+    <string name="settings_helper_min_burst_throughput_kbps">Мин. порог пропускной способности в КБ/с (0 = выкл.)</string>
+    <string name="settings_helper_recheck_burst_test_enabled">Проверять скорость burst-тестом при фоновой перепроверке</string>
+    <string name="settings_helper_recheck_burst_packet_count">Число пакетов burst-теста при фоновой перепроверке</string>
+    <string name="settings_helper_runtime_stats_interval_seconds">Интервал вывода таблицы статистики в секундах (0 = выкл.)</string>
     <string name="settings_helper_rx_tx_workers">Количество рабочих потоков RX/TX</string>
     <string name="settings_helper_tunnel_process_workers">Количество потоков обработки туннеля</string>
     <string name="settings_helper_tunnel_packet_timeout_seconds">Тайм-аут пакета в секундах</string>

@@ -96,6 +96,7 @@ private enum class Section(@StringRes val titleRes: Int) {
     RESOLVER(R.string.settings_section_resolver),
     COMPRESSION(R.string.settings_section_compression),
     MTU(R.string.settings_section_mtu),
+    MICRO_BURST(R.string.settings_section_micro_burst),
     RUNTIME(R.string.settings_section_runtime),
     ARQ(R.string.settings_section_arq),
     LOGGING(R.string.settings_section_logging)
@@ -171,7 +172,8 @@ private val configFields = listOf(
             SettingOption("5", R.string.settings_option_resolver_balancing_strategy_5),
             SettingOption("6", R.string.settings_option_resolver_balancing_strategy_6),
             SettingOption("7", R.string.settings_option_resolver_balancing_strategy_7),
-            SettingOption("8", R.string.settings_option_resolver_balancing_strategy_8)
+            SettingOption("8", R.string.settings_option_resolver_balancing_strategy_8),
+            SettingOption("9", R.string.settings_option_resolver_balancing_strategy_9)
         )
     ),
     SettingField(Section.RESOLVER, "PACKET_DUPLICATION_COUNT", R.string.settings_helper_packet_duplication_count, keyboardType = KeyboardType.Number),
@@ -179,6 +181,7 @@ private val configFields = listOf(
     SettingField(Section.RESOLVER, "STREAM_RESOLVER_FAILOVER_RESEND_THRESHOLD", R.string.settings_helper_stream_resolver_failover_resend_threshold, keyboardType = KeyboardType.Number),
     SettingField(Section.RESOLVER, "STREAM_RESOLVER_FAILOVER_COOLDOWN", R.string.settings_helper_stream_resolver_failover_cooldown, keyboardType = KeyboardType.Decimal),
     SettingField(Section.RESOLVER, "RECHECK_INACTIVE_SERVERS_ENABLED", R.string.settings_helper_recheck_inactive_servers_enabled, type = FieldType.BOOL),
+    SettingField(Section.RESOLVER, "AUTO_SAVE_RANKED_RESOLVERS", R.string.settings_helper_auto_save_ranked_resolvers, type = FieldType.BOOL),
     SettingField(Section.RESOLVER, "AUTO_DISABLE_TIMEOUT_SERVERS", R.string.settings_helper_auto_disable_timeout_servers, type = FieldType.BOOL),
     SettingField(Section.RESOLVER, "AUTO_DISABLE_TIMEOUT_WINDOW_SECONDS", R.string.settings_helper_auto_disable_timeout_window_seconds, keyboardType = KeyboardType.Decimal),
     SettingField(Section.RESOLVER, "BASE_ENCODE_DATA", R.string.settings_helper_base_encode_data, type = FieldType.BOOL),
@@ -200,6 +203,14 @@ private val configFields = listOf(
     SettingField(Section.MTU, "MTU_REMOVED_SERVER_LOG_FORMAT", R.string.settings_helper_mtu_removed_server_log_format),
     SettingField(Section.MTU, "MTU_ADDED_SERVER_LOG_FORMAT", R.string.settings_helper_mtu_added_server_log_format),
     SettingField(Section.MTU, "MTU_REACTIVE_ADDED_SERVER_LOG_FORMAT", R.string.settings_helper_mtu_reactive_added_server_log_format),
+    SettingField(Section.MICRO_BURST, "MICRO_BURST_TEST_ENABLED", R.string.settings_helper_micro_burst_test_enabled, type = FieldType.BOOL),
+    SettingField(Section.MICRO_BURST, "MICRO_BURST_PACKET_COUNT", R.string.settings_helper_micro_burst_packet_count, keyboardType = KeyboardType.Number),
+    SettingField(Section.MICRO_BURST, "MICRO_BURST_PARALLELISM", R.string.settings_helper_micro_burst_parallelism, keyboardType = KeyboardType.Number),
+    SettingField(Section.MICRO_BURST, "MAX_ACTIVE_RESOLVERS", R.string.settings_helper_max_active_resolvers, keyboardType = KeyboardType.Number),
+    SettingField(Section.MICRO_BURST, "MAX_BURST_LOSS_RATIO", R.string.settings_helper_max_burst_loss_ratio, keyboardType = KeyboardType.Decimal),
+    SettingField(Section.MICRO_BURST, "MIN_BURST_THROUGHPUT_KBPS", R.string.settings_helper_min_burst_throughput_kbps, keyboardType = KeyboardType.Decimal),
+    SettingField(Section.MICRO_BURST, "RECHECK_BURST_TEST_ENABLED", R.string.settings_helper_recheck_burst_test_enabled, type = FieldType.BOOL),
+    SettingField(Section.MICRO_BURST, "RECHECK_BURST_PACKET_COUNT", R.string.settings_helper_recheck_burst_packet_count, keyboardType = KeyboardType.Number),
     SettingField(Section.RUNTIME, "RX_TX_WORKERS", R.string.settings_helper_rx_tx_workers, keyboardType = KeyboardType.Number),
     SettingField(Section.RUNTIME, "TUNNEL_PROCESS_WORKERS", R.string.settings_helper_tunnel_process_workers, keyboardType = KeyboardType.Number),
     SettingField(Section.RUNTIME, "TUNNEL_PACKET_TIMEOUT_SECONDS", R.string.settings_helper_tunnel_packet_timeout_seconds, keyboardType = KeyboardType.Decimal),
@@ -237,6 +248,7 @@ private val configFields = listOf(
     SettingField(Section.ARQ, "ARQ_INACTIVITY_TIMEOUT_SECONDS", R.string.settings_helper_arq_inactivity_timeout_seconds, keyboardType = KeyboardType.Decimal),
     SettingField(Section.ARQ, "ARQ_TERMINAL_DRAIN_TIMEOUT_SECONDS", R.string.settings_helper_arq_terminal_drain_timeout_seconds, keyboardType = KeyboardType.Decimal),
     SettingField(Section.ARQ, "ARQ_TERMINAL_ACK_WAIT_TIMEOUT_SECONDS", R.string.settings_helper_arq_terminal_ack_wait_timeout_seconds, keyboardType = KeyboardType.Decimal),
+    SettingField(Section.LOGGING, "RUNTIME_STATS_INTERVAL_SECONDS", R.string.settings_helper_runtime_stats_interval_seconds, keyboardType = KeyboardType.Decimal),
     SettingField(
         Section.LOGGING,
         "LOG_LEVEL",
@@ -297,10 +309,11 @@ fun SettingsScreen(
     ) { uri ->
         if (uri != null) {
             val text = context.readTextFromUri(uri)
-            val updated = viewModel.importTomlValues(text, fieldsState.toMap())
-            fieldsState.clear()
-            fieldsState.putAll(updated)
-            scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.settings_toml_imported_msg)) }
+            viewModel.importAndSaveToml(text, fieldsState.toMap()) { updated ->
+                fieldsState.clear()
+                fieldsState.putAll(updated)
+                scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.settings_toml_imported_msg)) }
+            }
         }
     }
 
@@ -695,12 +708,13 @@ private fun defaultValuesFor(profile: ProfileEntity): Map<String, String> {
         put("DNS_RESPONSE_FRAGMENT_TIMEOUT_SECONDS", adv("DNS_RESPONSE_FRAGMENT_TIMEOUT_SECONDS", "60.0"))
         put("LOCAL_DNS_CACHE_PERSIST_TO_FILE", adv("LOCAL_DNS_CACHE_PERSIST_TO_FILE", "true"))
         put("LOCAL_DNS_CACHE_FLUSH_INTERVAL_SECONDS", adv("LOCAL_DNS_CACHE_FLUSH_INTERVAL_SECONDS", "60.0"))
-        put("RESOLVER_BALANCING_STRATEGY", profile.resolverBalancingStrategy.takeIf { it != 0 }?.toString() ?: "3")
+        put("RESOLVER_BALANCING_STRATEGY", profile.resolverBalancingStrategy.takeIf { it in 1..9 }?.toString() ?: "9")
         put("PACKET_DUPLICATION_COUNT", profile.packetDuplicationCount.toString())
         put("SETUP_PACKET_DUPLICATION_COUNT", profile.setupPacketDuplicationCount.toString())
         put("STREAM_RESOLVER_FAILOVER_RESEND_THRESHOLD", adv("STREAM_RESOLVER_FAILOVER_RESEND_THRESHOLD", "2"))
         put("STREAM_RESOLVER_FAILOVER_COOLDOWN", adv("STREAM_RESOLVER_FAILOVER_COOLDOWN", "2.5"))
         put("RECHECK_INACTIVE_SERVERS_ENABLED", adv("RECHECK_INACTIVE_SERVERS_ENABLED", "true"))
+        put("AUTO_SAVE_RANKED_RESOLVERS", adv("AUTO_SAVE_RANKED_RESOLVERS", "true"))
         put("AUTO_DISABLE_TIMEOUT_SERVERS", adv("AUTO_DISABLE_TIMEOUT_SERVERS", "true"))
         put("AUTO_DISABLE_TIMEOUT_WINDOW_SECONDS", adv("AUTO_DISABLE_TIMEOUT_WINDOW_SECONDS", "30.0"))
         put("BASE_ENCODE_DATA", adv("BASE_ENCODE_DATA", "false"))
@@ -723,6 +737,15 @@ private fun defaultValuesFor(profile: ProfileEntity): Map<String, String> {
         put("MTU_ADDED_SERVER_LOG_FORMAT", adv("MTU_ADDED_SERVER_LOG_FORMAT", "Resolver {IP} ({DOMAIN}) added back at {TIME} (UP {UP_MTU}, DOWN {DOWN_MTU})"))
         put("MTU_REACTIVE_ADDED_SERVER_LOG_FORMAT", adv("MTU_REACTIVE_ADDED_SERVER_LOG_FORMAT", "Resolver {IP} ({DOMAIN}) added back at {TIME} after reactive recheck (UP {UP_MTU}, DOWN {DOWN_MTU})"))
         put("MTU_EXPORT_URI", adv("MTU_EXPORT_URI", ""))
+        put("MICRO_BURST_TEST_ENABLED", adv("MICRO_BURST_TEST_ENABLED", "true"))
+        put("MICRO_BURST_PACKET_COUNT", adv("MICRO_BURST_PACKET_COUNT", "6"))
+        put("MICRO_BURST_PARALLELISM", adv("MICRO_BURST_PARALLELISM", "8"))
+        put("MAX_ACTIVE_RESOLVERS", adv("MAX_ACTIVE_RESOLVERS", "15"))
+        put("MAX_BURST_LOSS_RATIO", adv("MAX_BURST_LOSS_RATIO", "0.20"))
+        put("MIN_BURST_THROUGHPUT_KBPS", adv("MIN_BURST_THROUGHPUT_KBPS", "0.0"))
+        put("RECHECK_BURST_TEST_ENABLED", adv("RECHECK_BURST_TEST_ENABLED", "true"))
+        put("RECHECK_BURST_PACKET_COUNT", adv("RECHECK_BURST_PACKET_COUNT", "4"))
+        put("RUNTIME_STATS_INTERVAL_SECONDS", adv("RUNTIME_STATS_INTERVAL_SECONDS", "60.0"))
         put("RX_TX_WORKERS", adv("RX_TX_WORKERS", "4"))
         put("TUNNEL_PROCESS_WORKERS", adv("TUNNEL_PROCESS_WORKERS", "6"))
         put("TUNNEL_PACKET_TIMEOUT_SECONDS", adv("TUNNEL_PACKET_TIMEOUT_SECONDS", "10.0"))

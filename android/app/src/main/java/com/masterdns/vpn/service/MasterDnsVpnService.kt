@@ -301,7 +301,7 @@ class MasterDnsVpnService : VpnService() {
     }
 
     private suspend fun prepareConfigFiles(inputs: ConnectInputs): ConfigPaths {
-        val configDir = File(filesDir, "config")
+        val configDir = File(File(filesDir, "config"), "profile_${inputs.profile.id}")
         configDir.mkdirs()
 
         val configFile = File(configDir, "client_config.toml")
@@ -359,12 +359,9 @@ class MasterDnsVpnService : VpnService() {
                 localDnsPortOverride = if (inputs.proxyMode) null else safeDnsPort
             )
         )
-        if (runtimeProfile.resolvers.isNotBlank()) {
-            resolversFile.writeText(ConfigGenerator.generateResolvers(runtimeProfile))
-        } else if (!resolversFile.exists() || resolversFile.readText().isBlank()) {
-            resolversFile.writeText(ConfigGenerator.generateResolvers(runtimeProfile))
-        } else {
-            VpnManager.appendLog("Using existing client_resolvers.txt from app storage")
+        val resolversWritten = ConfigGenerator.syncResolversFile(configDir, runtimeProfile)
+        if (!resolversWritten) {
+            VpnManager.appendLog("Preserving existing client_resolvers.txt for FastStart (profile ${runtimeProfile.id})")
         }
 
         val logFile = File(cacheDir, "vpn.log")

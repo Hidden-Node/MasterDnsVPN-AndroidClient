@@ -8,7 +8,7 @@
     <string name="project_main_github" translatable="false">github.com/masterking32/MasterDnsVPN</string>
     <string name="project_main_telegram" translatable="false">t.me/masterdnsvpn</string>
     <string name="project_android_client_github" translatable="false">github.com/Hidden-Node/MasterDnsVPN-AndroidClient</string>
-    <string name="engine_version" translatable="false">v2026.05.10.180256-27c7e11</string>
+    <string name="engine_version" translatable="false">v2026.11.18.210322-7198b45</string>
     <string name="settings_title">Settings</string>
     <string name="profile_settings_title">Profile Settings</string>
     <string name="action_save">Save</string>
@@ -30,7 +30,7 @@
     <string name="settings_editing_profile">Editing profile: %1$s</string>
     <string name="settings_saved_msg">Profile settings saved and applied</string>
     <string name="settings_toml_exported_msg">TOML exported</string>
-    <string name="settings_toml_imported_msg">TOML imported to form</string>
+    <string name="settings_toml_imported_msg">TOML imported and saved</string>
     <string name="settings_resolvers_imported_stats_msg">Resolvers imported: %1$s</string>
     <string name="settings_resolvers_empty_msg">No usable resolvers found in that file</string>
     <string name="settings_mtu_destination_msg">MTU export destination selected</string>
@@ -101,6 +101,7 @@
     <string name="home_howto_body">What is MasterDnsVPN?\nMasterDnsVPN is an advanced DNS tunneling VPN protocol designed to encapsulate and encrypt your Internet traffic inside standard DNS queries and responses (UDP port 53). It enables stable and censorship-resistant connectivity even during severe Internet shutdowns, blackouts, or heavily filtered networks where conventional protocols are blocked, because networks must permit DNS traffic to operate.\n\nKey Highlights:\n• Multipath transmission for enhanced speed, diversity, and reliability.\n• Packet Duplication to prevent connection drops across unstable or lossy links.\n• Smart Resolver Load Balancing based on live latency and packet loss metrics.\n• Low-overhead custom ARQ mechanism for fast and efficient packet loss recovery.\n\nPrerequisites:\nYou have two options:\n1) Using a ready-made configuration: If your server administrator or a peer provided connection details, skip directly to the in-app setup.\n2) Hosting your own server:\n• You need a Linux VPS and a Domain name.\n• In your domain DNS manager (e.g., Cloudflare in DNS-Only mode):\n  - Create an A record: ns.example.com pointing to your VPS IP.\n  - Create an NS record: v.example.com pointing to ns.example.com.\n• Run the automated installer script on your Linux server:\n  bash &lt;(curl -Ls https://raw.githubusercontent.com/masterking32/MasterDnsVPN/main/server_linux_install.sh)\n• Securely save the generated ENCRYPTION_KEY.\n\nStep-by-Step Setup Guide:\n1. Navigate to the \"Profiles\" tab in the bottom bar.\n2. Tap \"Create Profile\" (or use import if you have an encoded config).\n3. Assign a recognizable name to your profile.\n4. In \"DOMAINS\", enter your tunnel subdomain (e.g., v.example.com).\n5. In \"ENCRYPTION_KEY\", enter the exact key provided by your server.\n6. In \"DNS Resolvers\", enter the list of working DNS resolvers (one IP or IP:PORT per line, e.g., 8.8.8.8, 1.1.1.1:53, or your local ISP resolvers).\n7. Save and select the profile. (Note: Profiles default to 1=XOR encryption. To use ChaCha20 or AES, switch to the \"Settings\" tab after saving.)\n8. Return to the \"Home\" tab and tap the large connection button. Grant VPN permission when prompted by Android.\n\nAdvanced Features &amp; Settings:\n• Split Tunneling: Choose which apps route through the tunnel (e.g., browsers, messengers) and exclude local or banking apps.\n• Built-in SOCKS5 Proxy: When the VPN is active, an internal SOCKS5 proxy listens on 127.0.0.1:18000 for third-party application routing.\n\nOperational Tips &amp; Troubleshooting:\n• Resolver Quality: Tunnel throughput and latency directly depend on upstream resolver responsiveness; configure multiple low-latency resolvers.\n• Blackout Resilience: In heavily restricted networks, prefer intranet-accessible ISP resolvers.\n• Domain Length: Shorter subdomains allow larger payload capacities per packet, increasing data throughput.\n• Connection Issues: Verify VPS port UDP 53 is open, check for systemd-resolved port conflicts on the server, ensure the encryption key matches, and inspect the \"Logs\" tab in the app for error details.</string>
     <string name="home_status_session">SESSION</string>
     <string name="home_status_dns_scan">DNS Scan</string>
+    <string name="home_status_background_scan">Background Scan</string>
     <string name="home_status_valid">Valid:</string>
     <string name="home_status_rejected">Rejected:</string>
     <string name="home_status_download">↓ DOWNLOAD</string>
@@ -137,6 +138,7 @@
     <string name="profiles_resolvers_label">Resolvers (one per line)</string>
     <string name="profiles_invalid_toml_msg">Invalid TOML: DOMAIN/ENCRYPTION_KEY not found</string>
     <string name="profiles_toml_imported_msg">TOML imported into profile form</string>
+    <string name="profiles_toml_extra_settings_loaded">%1$d additional settings loaded from TOML</string>
     <string name="profiles_resolvers_empty_msg">Resolvers file is empty</string>
     <string name="profiles_resolvers_imported_stats_msg">Resolvers imported: %1$s</string>
     <string name="profiles_resolvers_import_preview_title">Resolver import preview</string>
@@ -153,6 +155,22 @@
     <string name="resolvers_none_to_share">No active resolvers to share</string>
     <string name="resolvers_share_desc">Share resolvers</string>
     <string name="resolvers_empty">No active resolvers found yet.</string>
+    <string name="resolvers_empty_standby">No standby resolvers available.</string>
+    <string name="resolvers_filter_active">Active (%1$d)</string>
+    <string name="resolvers_filter_standby">Standby (%1$d)</string>
+    <string name="resolvers_filter_all">All (%1$d)</string>
+    <string name="resolvers_summary_active">Active</string>
+    <string name="resolvers_summary_standby">Standby</string>
+    <string name="resolvers_summary_streams">Streams</string>
+    <string name="resolvers_summary_loss">Loss</string>
+    <string name="resolvers_metric_speed">Speed</string>
+    <string name="resolvers_metric_score">Score</string>
+    <string name="resolvers_metric_rtt">Avg RTT</string>
+    <string name="resolvers_metric_loss">Loss</string>
+    <string name="resolvers_metric_packets">Sent / Ack</string>
+    <string name="resolvers_metric_streams">Streams</string>
+    <string name="resolvers_status_active">ACTIVE</string>
+    <string name="resolvers_status_standby">STANDBY</string>
     <string name="resolvers_import_stats">%1$d usable, %2$d duplicate, %3$d invalid</string>
     <string name="resolvers_import_stats_capped">%1$d usable, %2$d duplicate, %3$d invalid (capped)</string>
     <string name="logs_share">Share Logs</string>
@@ -206,6 +224,7 @@
     <string name="settings_section_resolver">Resolver</string>
     <string name="settings_section_compression">Compression</string>
     <string name="settings_section_mtu">MTU</string>
+    <string name="settings_section_micro_burst">Micro-Burst</string>
     <string name="settings_section_runtime">Runtime</string>
     <string name="settings_section_arq">ARQ</string>
     <string name="settings_section_logging">Logging</string>
@@ -225,6 +244,7 @@
     <string name="settings_option_resolver_balancing_strategy_6">6 - Loss Then Latency</string>
     <string name="settings_option_resolver_balancing_strategy_7">7 - Least Loss Top Random</string>
     <string name="settings_option_resolver_balancing_strategy_8">8 - Least Loss Top Round Robin</string>
+    <string name="settings_option_resolver_balancing_strategy_9">9 - Common Score Ranking (Default)</string>
     <string name="settings_option_log_level_debug">DEBUG</string>
     <string name="settings_option_log_level_info">INFO</string>
     <string name="settings_option_log_level_warn">WARN</string>
@@ -252,7 +272,8 @@
     <string name="settings_helper_setup_packet_duplication_count">Setup packet duplication count</string>
     <string name="settings_helper_stream_resolver_failover_resend_threshold">Resends before stream failover</string>
     <string name="settings_helper_stream_resolver_failover_cooldown">Failover cooldown seconds</string>
-    <string name="settings_helper_recheck_inactive_servers_enabled">Re-check inactive resolvers</string>
+    <string name="settings_helper_recheck_inactive_servers_enabled">Re-check inactive resolvers (enables FastStart)</string>
+    <string name="settings_helper_auto_save_ranked_resolvers">Auto-save top ranked resolvers for FastStart</string>
     <string name="settings_helper_auto_disable_timeout_servers">Auto disable timeout resolvers</string>
     <string name="settings_helper_auto_disable_timeout_window_seconds">Timeout-only window seconds</string>
     <string name="settings_helper_base_encode_data">Use base-encoded payloads</string>
@@ -274,6 +295,15 @@
     <string name="settings_helper_mtu_removed_server_log_format">Log format when resolver is removed</string>
     <string name="settings_helper_mtu_added_server_log_format">Log format when resolver is re-added</string>
     <string name="settings_helper_mtu_reactive_added_server_log_format">Log format when resolver is re-added after reactive recheck</string>
+    <string name="settings_helper_micro_burst_test_enabled">Run micro-burst speed test after MTU check</string>
+    <string name="settings_helper_micro_burst_packet_count">Pipelined queries per resolver during burst test (2-32)</string>
+    <string name="settings_helper_micro_burst_parallelism">Concurrent burst tests (6-8 recommended for Android)</string>
+    <string name="settings_helper_max_active_resolvers">Max active resolvers in primary pool (0=unlimited)</string>
+    <string name="settings_helper_max_burst_loss_ratio">Max tolerated packet loss ratio in burst test (0.20=20%)</string>
+    <string name="settings_helper_min_burst_throughput_kbps">Minimum burst throughput cutoff in KB/s (0=disabled)</string>
+    <string name="settings_helper_recheck_burst_test_enabled">Verify throughput with burst test on background recheck</string>
+    <string name="settings_helper_recheck_burst_packet_count">Burst packet count during background recheck</string>
+    <string name="settings_helper_runtime_stats_interval_seconds">Periodic runtime stats table log interval seconds (0=off)</string>
     <string name="settings_helper_rx_tx_workers">Combined RX/TX worker count</string>
     <string name="settings_helper_tunnel_process_workers">Processor worker count</string>
     <string name="settings_helper_tunnel_packet_timeout_seconds">Packet timeout seconds</string>

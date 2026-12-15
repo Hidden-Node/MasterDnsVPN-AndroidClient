@@ -1,6 +1,8 @@
 package com.masterdns.vpn.util
 
 import com.masterdns.vpn.data.local.ProfileEntity
+import java.io.File
+import java.security.MessageDigest
 import java.util.Locale
 
 /**
@@ -69,14 +71,16 @@ object ConfigGenerator {
             appendLine()
 
             // Section 4: Resolver Selection
-            appendLine("RESOLVER_BALANCING_STRATEGY = ${profile.resolverBalancingStrategy.takeIf { it != 0 } ?: 2}")
+            appendLine("RESOLVER_BALANCING_STRATEGY = ${profile.resolverBalancingStrategy.takeIf { it in 1..9 } ?: 9}")
             appendLine("PACKET_DUPLICATION_COUNT = ${profile.packetDuplicationCount}")
             appendLine("SETUP_PACKET_DUPLICATION_COUNT = ${profile.setupPacketDuplicationCount}")
             appendLine("STREAM_RESOLVER_FAILOVER_RESEND_THRESHOLD = ${cfg("STREAM_RESOLVER_FAILOVER_RESEND_THRESHOLD", "2")}")
             appendLine("STREAM_RESOLVER_FAILOVER_COOLDOWN = ${cfg("STREAM_RESOLVER_FAILOVER_COOLDOWN", "2.5")}")
             appendLine("RECHECK_INACTIVE_SERVERS_ENABLED = ${cfg("RECHECK_INACTIVE_SERVERS_ENABLED", "true")}")
+            appendLine("AUTO_SAVE_RANKED_RESOLVERS = ${cfg("AUTO_SAVE_RANKED_RESOLVERS", "true")}")
             appendLine("AUTO_DISABLE_TIMEOUT_SERVERS = ${cfg("AUTO_DISABLE_TIMEOUT_SERVERS", "true")}")
             appendLine("AUTO_DISABLE_TIMEOUT_WINDOW_SECONDS = ${cfg("AUTO_DISABLE_TIMEOUT_WINDOW_SECONDS", "30.0")}")
+            appendLine("FD_CONTROL_UNIX_SOCKET = \"\"")
             appendLine("BASE_ENCODE_DATA = ${cfg("BASE_ENCODE_DATA", "false")}")
             appendLine()
 
@@ -88,12 +92,13 @@ object ConfigGenerator {
 
             // Section 6: MTU Discovery
             appendLine("MIN_UPLOAD_MTU = ${cfg("MIN_UPLOAD_MTU", "38")}")
-            appendLine("MIN_DOWNLOAD_MTU = ${cfg("MIN_DOWNLOAD_MTU", "100")}")
+            appendLine("MIN_DOWNLOAD_MTU = ${cfg("MIN_DOWNLOAD_MTU", "200")}")
             appendLine("MAX_UPLOAD_MTU = ${cfg("MAX_UPLOAD_MTU", "150")}")
-            appendLine("MAX_DOWNLOAD_MTU = ${cfg("MAX_DOWNLOAD_MTU", "500")}")
+            appendLine("MAX_DOWNLOAD_MTU = ${cfg("MAX_DOWNLOAD_MTU", "4000")}")
+            appendLine("AUTO_REMOVE_LOW_MTU_SERVERS = ${cfg("AUTO_REMOVE_LOW_MTU_SERVERS", "true")}")
             appendLine("MTU_TEST_RETRIES = ${cfg("MTU_TEST_RETRIES", "2")}")
             appendLine("MTU_TEST_TIMEOUT = ${cfg("MTU_TEST_TIMEOUT", "2.0")}")
-            appendLine("MTU_TEST_PARALLELISM = ${cfg("MTU_TEST_PARALLELISM", "16")}")
+            appendLine("MTU_TEST_PARALLELISM = ${cfg("MTU_TEST_PARALLELISM", "32")}")
             appendLine("SAVE_MTU_SERVERS_TO_FILE = ${cfg("SAVE_MTU_SERVERS_TO_FILE", "false")}")
             appendLine("MTU_SERVERS_FILE_NAME = \"${escapeToml(cfg("MTU_SERVERS_FILE_NAME", "masterdnsvpn_success_test_{time}.log"))}\"")
             appendLine("MTU_SERVERS_FILE_FORMAT = \"${escapeToml(cfg("MTU_SERVERS_FILE_FORMAT", "{IP} ({DOMAIN}) - UP: {UP_MTU} DOWN: {DOWN-MTU}"))}\"")
@@ -101,6 +106,22 @@ object ConfigGenerator {
             appendLine("MTU_REMOVED_SERVER_LOG_FORMAT = \"${escapeToml(cfg("MTU_REMOVED_SERVER_LOG_FORMAT", "Resolver {IP} ({DOMAIN}) removed at {TIME} due to {CAUSE}"))}\"")
             appendLine("MTU_ADDED_SERVER_LOG_FORMAT = \"${escapeToml(cfg("MTU_ADDED_SERVER_LOG_FORMAT", "Resolver {IP} ({DOMAIN}) added back at {TIME} (UP {UP_MTU}, DOWN {DOWN_MTU})"))}\"")
             appendLine("MTU_REACTIVE_ADDED_SERVER_LOG_FORMAT = \"${escapeToml(cfg("MTU_REACTIVE_ADDED_SERVER_LOG_FORMAT", "Resolver {IP} ({DOMAIN}) added back at {TIME} after reactive recheck (UP {UP_MTU}, DOWN {DOWN_MTU})"))}\"")
+            appendLine()
+
+            // Section 6.1: Micro-Burst & Throughput Qualification
+            appendLine("MICRO_BURST_TEST_ENABLED = ${cfg("MICRO_BURST_TEST_ENABLED", "true")}")
+            appendLine("MICRO_BURST_PACKET_COUNT = ${cfg("MICRO_BURST_PACKET_COUNT", "6")}")
+            appendLine("MICRO_BURST_PARALLELISM = ${cfg("MICRO_BURST_PARALLELISM", "8")}")
+            appendLine("MAX_ACTIVE_RESOLVERS = ${cfg("MAX_ACTIVE_RESOLVERS", "15")}")
+            appendLine("MAX_BURST_LOSS_RATIO = ${cfg("MAX_BURST_LOSS_RATIO", "0.20")}")
+            appendLine("MIN_BURST_THROUGHPUT_KBPS = ${cfg("MIN_BURST_THROUGHPUT_KBPS", "0.0")}")
+            appendLine("RECHECK_BURST_TEST_ENABLED = ${cfg("RECHECK_BURST_TEST_ENABLED", "true")}")
+            appendLine("RECHECK_BURST_PACKET_COUNT = ${cfg("RECHECK_BURST_PACKET_COUNT", "4")}")
+            appendLine()
+
+            // Section 6.2: Live Runtime Resolver Performance Monitoring
+            appendLine("RUNTIME_STATS_INTERVAL_SECONDS = ${cfg("RUNTIME_STATS_INTERVAL_SECONDS", "60.0")}")
+            appendLine("INTERACTIVE_STATS_ENABLED = false")
             appendLine()
 
             // Section 7: Runtime Workers
@@ -129,18 +150,18 @@ object ConfigGenerator {
 
             // Section 8: ARQ
             appendLine("MAX_PACKETS_PER_BATCH = ${cfg("MAX_PACKETS_PER_BATCH", "8")}")
-            appendLine("ARQ_WINDOW_SIZE = ${cfg("ARQ_WINDOW_SIZE", "600")}")
-            appendLine("ARQ_INITIAL_RTO_SECONDS = ${cfg("ARQ_INITIAL_RTO_SECONDS", "1.0")}")
-            appendLine("ARQ_MAX_RTO_SECONDS = ${cfg("ARQ_MAX_RTO_SECONDS", "5.0")}")
+            appendLine("ARQ_WINDOW_SIZE = ${cfg("ARQ_WINDOW_SIZE", "1000")}")
+            appendLine("ARQ_INITIAL_RTO_SECONDS = ${cfg("ARQ_INITIAL_RTO_SECONDS", "0.5")}")
+            appendLine("ARQ_MAX_RTO_SECONDS = ${cfg("ARQ_MAX_RTO_SECONDS", "3.0")}")
             appendLine("ARQ_CONTROL_INITIAL_RTO_SECONDS = ${cfg("ARQ_CONTROL_INITIAL_RTO_SECONDS", "0.5")}")
-            appendLine("ARQ_CONTROL_MAX_RTO_SECONDS = ${cfg("ARQ_CONTROL_MAX_RTO_SECONDS", "3.0")}")
-            appendLine("ARQ_MAX_CONTROL_RETRIES = ${cfg("ARQ_MAX_CONTROL_RETRIES", "400")}")
-            appendLine("ARQ_MAX_DATA_RETRIES = ${cfg("ARQ_MAX_DATA_RETRIES", "1200")}")
+            appendLine("ARQ_CONTROL_MAX_RTO_SECONDS = ${cfg("ARQ_CONTROL_MAX_RTO_SECONDS", "2.0")}")
+            appendLine("ARQ_MAX_CONTROL_RETRIES = ${cfg("ARQ_MAX_CONTROL_RETRIES", "126")}")
+            appendLine("ARQ_MAX_DATA_RETRIES = ${cfg("ARQ_MAX_DATA_RETRIES", "126")}")
             appendLine("ARQ_DATA_PACKET_TTL_SECONDS = ${cfg("ARQ_DATA_PACKET_TTL_SECONDS", "2400.0")}")
             appendLine("ARQ_CONTROL_PACKET_TTL_SECONDS = ${cfg("ARQ_CONTROL_PACKET_TTL_SECONDS", "1200.0")}")
-            appendLine("ARQ_DATA_NACK_MAX_GAP = ${cfg("ARQ_DATA_NACK_MAX_GAP", "16")}")
+            appendLine("ARQ_DATA_NACK_MAX_GAP = ${cfg("ARQ_DATA_NACK_MAX_GAP", "32")}")
             appendLine("ARQ_DATA_NACK_INITIAL_DELAY_SECONDS = ${cfg("ARQ_DATA_NACK_INITIAL_DELAY_SECONDS", "0.1")}")
-            appendLine("ARQ_DATA_NACK_REPEAT_SECONDS = ${cfg("ARQ_DATA_NACK_REPEAT_SECONDS", "1.0")}")
+            appendLine("ARQ_DATA_NACK_REPEAT_SECONDS = ${cfg("ARQ_DATA_NACK_REPEAT_SECONDS", "0.8")}")
             appendLine("ARQ_INACTIVITY_TIMEOUT_SECONDS = ${cfg("ARQ_INACTIVITY_TIMEOUT_SECONDS", "1800.0")}")
             appendLine("ARQ_TERMINAL_DRAIN_TIMEOUT_SECONDS = ${cfg("ARQ_TERMINAL_DRAIN_TIMEOUT_SECONDS", "120.0")}")
             appendLine("ARQ_TERMINAL_ACK_WAIT_TIMEOUT_SECONDS = ${cfg("ARQ_TERMINAL_ACK_WAIT_TIMEOUT_SECONDS", "90.0")}")
@@ -191,6 +212,44 @@ object ConfigGenerator {
             colonCount == 1 -> value
             else -> "$value:53"
         }
+    }
+
+    /**
+     * Writes `client_resolvers.txt` inside [configDir] only when the file is missing/empty
+     * or the profile's normalized resolver list changed since the last write.
+     * Preserves Go core's `AUTO_SAVE_RANKED_RESOLVERS` header block across reconnects for FastStart.
+     *
+     * @return `true` if `client_resolvers.txt` was (re)written, `false` if the existing file was preserved.
+     */
+    fun syncResolversFile(configDir: File, profile: ProfileEntity): Boolean {
+        val resolversFile = File(configDir, "client_resolvers.txt")
+        val hashFile = File(configDir, ".resolvers.sha256")
+
+        if (profile.resolvers.isBlank()) {
+            if (resolversFile.exists() && resolversFile.readText().isNotBlank()) {
+                return false
+            }
+            resolversFile.writeText(generateResolvers(profile))
+            hashFile.delete()
+            return true
+        }
+
+        val generated = generateResolvers(profile)
+        val currentHash = sha256Hex(generated)
+        val storedHash = if (hashFile.exists()) hashFile.readText().trim() else null
+
+        if (resolversFile.exists() && resolversFile.readText().isNotBlank() && storedHash == currentHash) {
+            return false
+        }
+
+        resolversFile.writeText(generated)
+        hashFile.writeText(currentHash)
+        return true
+    }
+
+    private fun sha256Hex(text: String): String {
+        val digest = MessageDigest.getInstance("SHA-256").digest(text.toByteArray(Charsets.UTF_8))
+        return digest.joinToString("") { "%02x".format(it) }
     }
 
     internal fun escapeToml(s: String): String {

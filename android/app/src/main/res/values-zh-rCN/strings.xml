@@ -20,7 +20,7 @@
     <string name="settings_editing_profile">正在编辑配置文件：%1$s</string>
     <string name="settings_saved_msg">配置文件设置已保存并应用</string>
     <string name="settings_toml_exported_msg">已导出 TOML</string>
-    <string name="settings_toml_imported_msg">TOML 已导入到表单</string>
+    <string name="settings_toml_imported_msg">TOML 已导入并保存</string>
     <string name="settings_resolvers_imported_stats_msg">解析器已导入：%1$s</string>
     <string name="settings_resolvers_empty_msg">该文件中未找到可用的解析器</string>
     <string name="settings_mtu_destination_msg">已选择 MTU 导出目标</string>
@@ -91,6 +91,7 @@
     <string name="home_howto_body">什么是 MasterDnsVPN？\nMasterDnsVPN 是一款基于高级 DNS 隧道技术的 VPN 协议，它将您的互联网流量封装并加密在标准的 DNS 查询与响应（UDP 53 端口）中。该技术专为对抗严苛的网络审查、封锁和区域性断网环境而设计。即便在常规网络协议被全面切断的情况下，只要基础网络依然允许 DNS 查询通过，它就能为您维持稳定可靠的全球连接。\n\n核心技术亮点：\n• 多路径传输（Multipath）：大幅提升连接吞吐量、多样性与稳定性。\n• 数据包复制（Packet Duplication）：在高丢包与恶劣网络环境下有效防止掉线。\n• 智能解析器负载均衡：根据延迟与丢包率实时优选最佳的 DNS 解析器。\n• 轻量级 ARQ 机制：以极低的协议开销快速恢复丢失的数据包。\n\n准备工作：\n您有两种使用途径：\n1）使用现成配置：若服务管理员已向您提供连接参数，可直接进入应用配置步骤。\n2）自建专属服务器：\n• 准备一台 Linux VPS 和一个域名。\n• 在域名 DNS 管理后台（如 Cloudflare，需设为仅 DNS 模式 / 灰云）：\n  - 添加一条 A 记录：ns.example.com 指向您的 VPS IP。\n  - 添加一条 NS 记录：v.example.com 指向 ns.example.com。\n• 在 Linux 服务器终端运行一键安装脚本：\n  bash &lt;(curl -Ls https://raw.githubusercontent.com/masterking32/MasterDnsVPN/main/server_linux_install.sh)\n• 妥善保存安装完成后输出的加密密钥（ENCRYPTION_KEY）。\n\n详细配置使用步骤：\n1. 打开应用底部导航栏的“配置文件”标签页。\n2. 点击“创建配置文件”（或选择导入配置）。\n3. 为配置文件输入一个便于识别的名称。\n4. 在“DOMAINS”字段中填入您的隧道子域名（例如 v.example.com）。\n5. 在“ENCRYPTION_KEY”字段中输入与服务器完全一致的密钥。\n6. 在“DNS Resolvers”区域填入有效的 DNS 解析器列表（每行一个 IP 或 IP:PORT，例如 8.8.8.8、1.1.1.1:53 或当地运营商的 DNS）。\n7. 保存并选中该配置文件。（注：配置文件默认采用 1=XOR 极速加密。如需使用 ChaCha20 或 AES，可在保存后前往“设置”标签页调整。）\n8. 返回“主页”标签页，点击中央的连接大按钮。在系统弹出 VPN 权限申请时点击允许。\n\n高级功能与设置：\n• 分流设置（分应用代理）：自由选择哪些应用走代理（如浏览器、社交软件），并排除银行等本地应用。\n• 内置 SOCKS5 代理：VPN 处于连接状态时，客户端会在 127.0.0.1:18000 自动开启本地 SOCKS5 代理，供第三方应用直接调用。\n\n使用技巧与故障排除：\n• 解析器优选：隧道的速度与稳定性直接取决于所选 DNS 解析器的响应质量，建议配置多个低延迟、高可用的解析器。\n• 严苛断网应对：当国际网络受限时，优先选用本地运营商内部依然连通的 DNS 解析器。\n• 域名长度：子域名越短，单个 DNS 数据包中可容纳的实际有效载荷越大，传输效率越高。\n• 无法连接时排查：请检查服务器 UDP 53 端口是否放行、是否存在与 systemd-resolved 的端口冲突、密钥是否输入正确，并前往“日志”标签页查看具体报错信息。</string>
     <string name="home_status_session">会话</string>
     <string name="home_status_dns_scan">DNS 扫描</string>
+    <string name="home_status_background_scan">后台扫描</string>
     <string name="home_status_valid">有效:</string>
     <string name="home_status_rejected">拒绝:</string>
     <string name="home_status_download">↓ 下载</string>
@@ -127,6 +128,7 @@
     <string name="profiles_resolvers_label">解析器（每行一个）</string>
     <string name="profiles_invalid_toml_msg">无效的 TOML：未找到 DOMAIN 或 ENCRYPTION_KEY</string>
     <string name="profiles_toml_imported_msg">TOML 已导入到配置文件表单</string>
+    <string name="profiles_toml_extra_settings_loaded">已从 TOML 加载 %1$d 项额外设置</string>
     <string name="profiles_resolvers_empty_msg">解析器文件为空</string>
     <string name="profiles_resolvers_imported_stats_msg">解析器已导入：%1$s</string>
     <string name="profiles_resolvers_import_preview_title">解析器导入预览</string>
@@ -143,6 +145,22 @@
     <string name="resolvers_none_to_share">没有可分享的活跃解析器</string>
     <string name="resolvers_share_desc">分享解析器</string>
     <string name="resolvers_empty">尚未发现活跃解析器。</string>
+    <string name="resolvers_empty_standby">暂无备用解析器。</string>
+    <string name="resolvers_filter_active">活跃 (%1$d)</string>
+    <string name="resolvers_filter_standby">备用 (%1$d)</string>
+    <string name="resolvers_filter_all">全部 (%1$d)</string>
+    <string name="resolvers_summary_active">活跃</string>
+    <string name="resolvers_summary_standby">备用</string>
+    <string name="resolvers_summary_streams">流</string>
+    <string name="resolvers_summary_loss">丢包</string>
+    <string name="resolvers_metric_speed">速度</string>
+    <string name="resolvers_metric_score">评分</string>
+    <string name="resolvers_metric_rtt">平均延迟</string>
+    <string name="resolvers_metric_loss">丢包</string>
+    <string name="resolvers_metric_packets">发送 / 确认</string>
+    <string name="resolvers_metric_streams">流</string>
+    <string name="resolvers_status_active">活跃</string>
+    <string name="resolvers_status_standby">备用</string>
     <string name="resolvers_import_stats">%1$d 个可用，%2$d 个重复，%3$d 个无效</string>
     <string name="resolvers_import_stats_capped">%1$d 个可用，%2$d 个重复，%3$d 个无效（已达到上限）</string>
     <string name="logs_share">分享日志</string>
@@ -196,6 +214,7 @@
     <string name="settings_section_resolver">解析器</string>
     <string name="settings_section_compression">压缩</string>
     <string name="settings_section_mtu">MTU</string>
+    <string name="settings_section_micro_burst">微突发测试</string>
     <string name="settings_section_runtime">运行时</string>
     <string name="settings_section_arq">ARQ</string>
     <string name="settings_section_logging">日志记录</string>
@@ -215,6 +234,7 @@
     <string name="settings_option_resolver_balancing_strategy_6">6 - 先看丢包再看延迟</string>
     <string name="settings_option_resolver_balancing_strategy_7">7 - 最低丢包优先随机</string>
     <string name="settings_option_resolver_balancing_strategy_8">8 - 最低丢包优先轮询</string>
+    <string name="settings_option_resolver_balancing_strategy_9">9 - 综合评分排名（默认）</string>
     <string name="settings_option_log_level_debug">DEBUG</string>
     <string name="settings_option_log_level_info">INFO</string>
     <string name="settings_option_log_level_warn">WARN</string>
@@ -242,7 +262,8 @@
     <string name="settings_helper_setup_packet_duplication_count">建立连接时数据包重复发送次数</string>
     <string name="settings_helper_stream_resolver_failover_resend_threshold">流故障切换前的重发次数</string>
     <string name="settings_helper_stream_resolver_failover_cooldown">故障切换冷却秒数</string>
-    <string name="settings_helper_recheck_inactive_servers_enabled">重新检查非活跃解析器</string>
+    <string name="settings_helper_recheck_inactive_servers_enabled">重新检查非活跃解析器（启用 FastStart）</string>
+    <string name="settings_helper_auto_save_ranked_resolvers">自动保存最佳解析器以加速 FastStart</string>
     <string name="settings_helper_auto_disable_timeout_servers">自动禁用超时的解析器</string>
     <string name="settings_helper_auto_disable_timeout_window_seconds">仅超时窗口秒数</string>
     <string name="settings_helper_base_encode_data">使用基础编码载荷</string>
@@ -264,6 +285,15 @@
     <string name="settings_helper_mtu_removed_server_log_format">移除解析器时的日志格式</string>
     <string name="settings_helper_mtu_added_server_log_format">重新添加解析器时的日志格式</string>
     <string name="settings_helper_mtu_reactive_added_server_log_format">响应式复查后重新添加解析器时的日志格式</string>
+    <string name="settings_helper_micro_burst_test_enabled">MTU 检测后运行微突发测速</string>
+    <string name="settings_helper_micro_burst_packet_count">微突发测试中每个解析器的并发查询数（2-32）</string>
+    <string name="settings_helper_micro_burst_parallelism">微突发测试并发数（Android 建议 6-8）</string>
+    <string name="settings_helper_max_active_resolvers">主池最大活跃解析器数量（0=不限制）</string>
+    <string name="settings_helper_max_burst_loss_ratio">微突发测试允许的最大丢包率（0.20=20%）</string>
+    <string name="settings_helper_min_burst_throughput_kbps">微突发最低吞吐量阈值 KB/s（0=禁用）</string>
+    <string name="settings_helper_recheck_burst_test_enabled">后台复查时使用微突发测试验证吞吐量</string>
+    <string name="settings_helper_recheck_burst_packet_count">后台复查微突发测试数据包数量</string>
+    <string name="settings_helper_runtime_stats_interval_seconds">定期输出运行时性能统计表的间隔秒数（0=关闭）</string>
     <string name="settings_helper_rx_tx_workers">RX/TX 组合工作线程数</string>
     <string name="settings_helper_tunnel_process_workers">处理器工作线程数</string>
     <string name="settings_helper_tunnel_packet_timeout_seconds">数据包超时秒数</string>

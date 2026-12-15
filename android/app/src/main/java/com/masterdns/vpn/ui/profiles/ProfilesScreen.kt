@@ -47,6 +47,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.google.gson.Gson
+import com.masterdns.vpn.ParsedProfileToml
+import com.masterdns.vpn.ProfileTomlImporter
 import com.masterdns.vpn.R
 import com.masterdns.vpn.data.local.ProfileEntity
 import com.masterdns.vpn.data.local.SubscriptionEntity
@@ -72,9 +74,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private data class ImportedProfileDraft(
-    val profile: ProfileEntity,
-    val domainList: List<String>
+private val ParsedProfileTomlSaver: Saver<ParsedProfileToml?, String> = Saver(
+    save = { draft -> if (draft == null) "" else gson.toJson(draft) },
+    restore = { raw ->
+        if (raw.isBlank()) null
+        else runCatching { gson.fromJson(raw, ParsedProfileToml::class.java) }.getOrNull()
+    }
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -103,7 +108,10 @@ fun ProfilesScreen(
     var showEditor by rememberSaveable { mutableStateOf(false) }
     var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
     val editingProfile: ProfileEntity? = editingId?.let { id -> profiles.find { it.id == id } }
-    var importedDraft by remember { mutableStateOf<ImportedProfileDraft?>(null) }
+    var importedDraft by rememberSaveable(stateSaver = ParsedProfileTomlSaver) {
+        mutableStateOf<ParsedProfileToml?>(null)
+    }
+    var importedDraftVersion by rememberSaveable { mutableStateOf(0) }
     var importedResolvers by remember { mutableStateOf<ResolverImportResult?>(null) }
     var pendingDeleteId by rememberSaveable { mutableStateOf<Long?>(null) }
     var sharingProfile by remember { mutableStateOf<ProfileEntity?>(null) }
@@ -154,7 +162,7 @@ fun ProfilesScreen(
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         val text = context.readTextFromUri(uri)
-        val draft = parseProfileTomlForImport(
+        val draft = ProfileTomlImporter.parseProfile(
             fileName = context.readDisplayName(uri) ?: context.getString(R.string.profiles_imported_profile_default),
             tomlContent = text
         )
@@ -163,6 +171,7 @@ fun ProfilesScreen(
             return@rememberLauncherForActivityResult
         }
         importedDraft = draft
+        importedDraftVersion++
         editingId = null
         showEditor = true
         scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.profiles_toml_imported_msg)) }
@@ -333,6 +342,7 @@ fun ProfilesScreen(
             ProfileEditorDialog(
                 profile = editingProfile,
                 importedDraft = importedDraft,
+                importedDraftVersion = importedDraftVersion,
                 importedResolvers = importedResolvers,
                 saveEnabled = editingId == null || editingProfile != null,
                 onImportToml = {
@@ -621,7 +631,8 @@ fun ProfileCard(
 @Composable
 private fun ProfileEditorDialog(
     profile: ProfileEntity?,
-    importedDraft: ImportedProfileDraft?,
+    importedDraft: ParsedProfileToml?,
+    importedDraftVersion: Int,
     importedResolvers: ResolverImportResult?,
     // False while an existing profile (editingId != null) is still loading
     // after process death: saving then would route to addProfile and duplicate
@@ -650,7 +661,7 @@ private fun ProfileEditorDialog(
     var validationMessage by rememberSaveable { mutableStateOf<String?>(null) }
     var showKey by rememberSaveable { mutableStateOf(false) }
     var showResolversEditor by rememberSaveable { mutableStateOf(false) }
-    var activeDraft by remember { mutableStateOf(importedDraft) }
+    var lastAppliedDraftVersion by rememberSaveable { mutableStateOf(0) }
     val largeResolversText = resolvers.length > 6000
     val nameRequiredMsg = stringResource(R.string.profiles_name_required_msg)
     val domainRequiredMsg = stringResource(R.string.profiles_domain_required_msg)
@@ -688,10 +699,10 @@ private fun ProfileEditorDialog(
         liveStats = result?.stats
     }
 
-    LaunchedEffect(importedDraft, importedResolvers) {
-        activeDraft = importedDraft
+    LaunchedEffect(importedDraft, importedDraftVersion, importedResolvers) {
         val importedProfile = importedDraft?.profile
-        if (importedProfile != null) {
+        if (importedProfile != null && importedDraftVersion != lastAppliedDraftVersion) {
+            lastAppliedDraftVersion = importedDraftVersion
             if (name.isBlank()) {
                 // Keep user-entered profile name if they typed it before import.
                 name = importedProfile.name
@@ -699,14 +710,13 @@ private fun ProfileEditorDialog(
             domainList.clear()
             domainList.addAll(importedDraft.domainList)
             encryptionKey = importedProfile.encryptionKey
-            resolvers = importedProfile.resolvers
+            if (resolvers.isBlank() && importedProfile.resolvers.isNotBlank()) {
+                resolvers = importedProfile.resolvers
+            }
+            validationMessage = null
         }
         if (importedResolvers != null) {
             resolvers = importedResolvers.normalizedText
-        }
-        // Only a fresh import clears validation: post-rotation both imports
-        // are null (plain remember) and the restored message must survive.
-        if (importedDraft != null || importedResolvers != null) {
             validationMessage = null
         }
     }
@@ -775,6 +785,30 @@ private fun ProfileEditorDialog(
                                     style = MaterialTheme.typography.labelMedium
                                 )
                             }
+                        }
+                    }
+                    val extraCount = importedDraft?.importedExtraSettingsCount ?: 0
+                    if (extraCount > 0) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(MdvRadius.Md))
+                                .background(MdvColor.LogInfoContainer)
+                                .padding(horizontal = MdvSpace.S3, vertical = MdvSpace.S2),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(MdvSpace.S2)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.CheckCircle,
+                                contentDescription = null,
+                                tint = MdvColor.LogInfo,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = stringResource(R.string.profiles_toml_extra_settings_loaded, extraCount),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MdvColor.OnSurface
+                            )
                         }
                     }
                 }
@@ -948,7 +982,7 @@ private fun ProfileEditorDialog(
                     if (validationMessage != null) {
                         return@FilledTonalButton
                     }
-                    val baseProfile = profile ?: activeDraft?.profile ?: ProfileEntity(name = "", domains = "")
+                    val baseProfile = profile ?: importedDraft?.profile ?: ProfileEntity(name = "", domains = "")
                     val domainJson = gson.toJson(finalDomainList)
                     val updatedProfile = baseProfile.copy(
                         name = name.trim(),
@@ -1544,139 +1578,3 @@ private fun ResolverImportStatsCard(stats: ResolverImportStats) {
 }
 
 private val gson = Gson()
-
-private fun parseProfileTomlForImport(fileName: String, tomlContent: String): ImportedProfileDraft? {
-    val values = mutableMapOf<String, String>()
-    var parsedDomainsList = emptyList<String>()
-    tomlContent.lineSequence().forEach { raw ->
-        val line = raw.substringBefore("#").trim()
-        if (line.isEmpty() || "=" !in line) return@forEach
-        val key = line.substringBefore("=").trim()
-        val valueRaw = line.substringAfter("=").trim()
-        if (key == "DOMAINS") {
-            parsedDomainsList = valueRaw
-                .removePrefix("[")
-                .removeSuffix("]")
-                .split(",")
-                .map { it.trim().removeSurrounding("\"") }
-                .filter { it.isNotBlank() }
-            return@forEach
-        }
-        val parsed = when {
-            valueRaw.startsWith("\"") && valueRaw.endsWith("\"") ->
-                valueRaw.removeSurrounding("\"")
-            else -> valueRaw
-        }
-        values[key] = parsed
-    }
-
-    val parsedDomain = if (parsedDomainsList.isNotEmpty()) parsedDomainsList else return null
-    val parsedKey = values["ENCRYPTION_KEY"]?.takeIf { it.isNotBlank() } ?: return null
-
-    val advanced = mutableMapOf<String, String>()
-    IMPORT_ADVANCED_KEYS.forEach { key ->
-        values[key]?.let { advanced[key] = it.trim() }
-    }
-
-    val importedProfile = ProfileEntity(
-        name = fileName,
-        domains = gson.toJson(parsedDomain),
-        encryptionMethod = values["DATA_ENCRYPTION_METHOD"]?.toIntOrNull() ?: 1,
-        encryptionKey = parsedKey,
-        protocolType = normalizeProtocol(values["PROTOCOL_TYPE"]),
-        listenPort = values["LISTEN_PORT"]?.toIntOrNull()?.coerceIn(1025, 65535) ?: 18000,
-        resolverBalancingStrategy = values["RESOLVER_BALANCING_STRATEGY"]?.toIntOrNull() ?: 2,
-        packetDuplicationCount = values["PACKET_DUPLICATION_COUNT"]?.toIntOrNull() ?: 2,
-        setupPacketDuplicationCount = values["SETUP_PACKET_DUPLICATION_COUNT"]?.toIntOrNull() ?: 2,
-        uploadCompression = values["UPLOAD_COMPRESSION_TYPE"]?.toIntOrNull() ?: 0,
-        downloadCompression = values["DOWNLOAD_COMPRESSION_TYPE"]?.toIntOrNull() ?: 0,
-        logLevel = values["LOG_LEVEL"]?.trim().takeUnless { it.isNullOrBlank() } ?: "INFO",
-        resolvers = "",
-        advancedJson = gson.toJson(advanced)
-    )
-
-    return ImportedProfileDraft(
-        profile = importedProfile,
-        domainList = parsedDomain
-    )
-}
-
-private fun normalizeProtocol(value: String?): String {
-    return when (value?.trim()?.uppercase()) {
-        "TCP" -> "TCP"
-        else -> "SOCKS5"
-    }
-}
-
-private val IMPORT_ADVANCED_KEYS = setOf(
-    "LISTEN_IP",
-    "SOCKS5_AUTH",
-    "SOCKS5_USER",
-    "SOCKS5_PASS",
-    "LOCAL_DNS_ENABLED",
-    "LOCAL_DNS_IP",
-    "LOCAL_DNS_PORT",
-    "LOCAL_DNS_CACHE_MAX_RECORDS",
-    "LOCAL_DNS_CACHE_TTL_SECONDS",
-    "LOCAL_DNS_PENDING_TIMEOUT_SECONDS",
-    "DNS_RESPONSE_FRAGMENT_TIMEOUT_SECONDS",
-    "LOCAL_DNS_CACHE_PERSIST_TO_FILE",
-    "LOCAL_DNS_CACHE_FLUSH_INTERVAL_SECONDS",
-    "STREAM_RESOLVER_FAILOVER_RESEND_THRESHOLD",
-    "STREAM_RESOLVER_FAILOVER_COOLDOWN",
-    "RECHECK_INACTIVE_SERVERS_ENABLED",
-    "AUTO_DISABLE_TIMEOUT_SERVERS",
-    "AUTO_DISABLE_TIMEOUT_WINDOW_SECONDS",
-    "BASE_ENCODE_DATA",
-    "COMPRESSION_MIN_SIZE",
-    "MIN_UPLOAD_MTU",
-    "MIN_DOWNLOAD_MTU",
-    "MAX_UPLOAD_MTU",
-    "MAX_DOWNLOAD_MTU",
-    "MTU_TEST_RETRIES",
-    "MTU_TEST_TIMEOUT",
-    "MTU_TEST_PARALLELISM",
-    "SAVE_MTU_SERVERS_TO_FILE",
-    "MTU_SERVERS_FILE_NAME",
-    "MTU_SERVERS_FILE_FORMAT",
-    "MTU_USING_SECTION_SEPARATOR_TEXT",
-    "MTU_REMOVED_SERVER_LOG_FORMAT",
-    "MTU_ADDED_SERVER_LOG_FORMAT",
-    "RX_TX_WORKERS",
-    "TUNNEL_PROCESS_WORKERS",
-    "TUNNEL_PACKET_TIMEOUT_SECONDS",
-    "RX_CHANNEL_SIZE",
-    "DISPATCHER_IDLE_POLL_INTERVAL_SECONDS",
-    "SOCKS_UDP_ASSOCIATE_READ_TIMEOUT_SECONDS",
-    "CLIENT_TERMINAL_STREAM_RETENTION_SECONDS",
-    "CLIENT_CANCELLED_SETUP_RETENTION_SECONDS",
-    "SESSION_INIT_RETRY_BASE_SECONDS",
-    "SESSION_INIT_RETRY_STEP_SECONDS",
-    "SESSION_INIT_RETRY_LINEAR_AFTER",
-    "SESSION_INIT_RETRY_MAX_SECONDS",
-    "SESSION_INIT_BUSY_RETRY_INTERVAL_SECONDS",
-    "SESSION_INIT_RACING_COUNT",
-    "PING_AGGRESSIVE_INTERVAL_SECONDS",
-    "PING_LAZY_INTERVAL_SECONDS",
-    "PING_COOLDOWN_INTERVAL_SECONDS",
-    "PING_COLD_INTERVAL_SECONDS",
-    "PING_WARM_THRESHOLD_SECONDS",
-    "PING_COOL_THRESHOLD_SECONDS",
-    "PING_COLD_THRESHOLD_SECONDS",
-    "MAX_PACKETS_PER_BATCH",
-    "ARQ_WINDOW_SIZE",
-    "ARQ_INITIAL_RTO_SECONDS",
-    "ARQ_MAX_RTO_SECONDS",
-    "ARQ_CONTROL_INITIAL_RTO_SECONDS",
-    "ARQ_CONTROL_MAX_RTO_SECONDS",
-    "ARQ_MAX_CONTROL_RETRIES",
-    "ARQ_MAX_DATA_RETRIES",
-    "ARQ_DATA_PACKET_TTL_SECONDS",
-    "ARQ_CONTROL_PACKET_TTL_SECONDS",
-    "ARQ_DATA_NACK_MAX_GAP",
-    "ARQ_DATA_NACK_INITIAL_DELAY_SECONDS",
-    "ARQ_DATA_NACK_REPEAT_SECONDS",
-    "ARQ_INACTIVITY_TIMEOUT_SECONDS",
-    "ARQ_TERMINAL_DRAIN_TIMEOUT_SECONDS",
-    "ARQ_TERMINAL_ACK_WAIT_TIMEOUT_SECONDS"
-)
