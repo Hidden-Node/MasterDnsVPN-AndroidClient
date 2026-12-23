@@ -7,13 +7,23 @@ import com.masterdns.vpn.data.local.SubscriptionEntity
 import com.masterdns.vpn.data.repository.ProfileRepository
 import com.masterdns.vpn.data.repository.SubscriptionRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+
+data class SubscriptionRefreshEvent(
+    val subId: Long,
+    val count: Int?,
+    val error: String?,
+    val session: Int
+)
 
 @HiltViewModel
 class ProfilesViewModel @Inject constructor(
@@ -31,6 +41,9 @@ class ProfilesViewModel @Inject constructor(
 
     private val _isRefreshingSubscriptions = MutableStateFlow(false)
     val isRefreshingSubscriptions: StateFlow<Boolean> = _isRefreshingSubscriptions.asStateFlow()
+
+    private val _refreshEvents = Channel<SubscriptionRefreshEvent>(Channel.BUFFERED)
+    val refreshEvents: Flow<SubscriptionRefreshEvent> = _refreshEvents.receiveAsFlow()
 
     fun addProfile(profile: ProfileEntity) {
         viewModelScope.launch {
@@ -86,15 +99,33 @@ class ProfilesViewModel @Inject constructor(
 
     fun refreshSubscription(
         subId: Long,
-        onComplete: (count: Int?, error: String?) -> Unit
+        session: Int
     ) {
         if (_isRefreshingSubscriptions.value) return
         viewModelScope.launch {
             _isRefreshingSubscriptions.value = true
             try {
                 subscriptionRepository.refreshSubscription(subId)
-                    .onSuccess { count -> onComplete(count, null) }
-                    .onFailure { err -> onComplete(null, err.message) }
+                    .onSuccess { count ->
+                        _refreshEvents.trySend(
+                            SubscriptionRefreshEvent(
+                                subId = subId,
+                                count = count,
+                                error = null,
+                                session = session
+                            )
+                        )
+                    }
+                    .onFailure { err ->
+                        _refreshEvents.trySend(
+                            SubscriptionRefreshEvent(
+                                subId = subId,
+                                count = null,
+                                error = err.message.orEmpty(),
+                                session = session
+                            )
+                        )
+                    }
             } finally {
                 _isRefreshingSubscriptions.value = false
             }

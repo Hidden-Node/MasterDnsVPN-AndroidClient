@@ -129,11 +129,30 @@ fun ProfilesScreen(
     var importDialogSession by rememberSaveable { mutableStateOf(0) }
     var editorFeedbackMessage by rememberSaveable { mutableStateOf<String?>(null) }
     var editorFeedbackIsError by rememberSaveable { mutableStateOf(false) }
+    var editorFeedbackVersion by rememberSaveable { mutableStateOf(0) }
     var manageSubsFeedbackMessage by rememberSaveable { mutableStateOf<String?>(null) }
     var manageSubsFeedbackIsError by rememberSaveable { mutableStateOf(false) }
+    var manageSubsSession by rememberSaveable { mutableStateOf(0) }
     val context = androidx.compose.ui.platform.LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    LaunchedEffect(viewModel) {
+        viewModel.refreshEvents.collect { event ->
+            val err = event.error
+            val isError = err != null
+            val msg = if (err != null) {
+                err.ifBlank { context.getString(R.string.profiles_subscription_fetch_failed) }
+            } else {
+                context.getString(R.string.profiles_subscription_refreshed_msg, event.count ?: 0)
+            }
+            if (showManageSubscriptionsDialog && manageSubsSession == event.session) {
+                manageSubsFeedbackMessage = msg
+                manageSubsFeedbackIsError = isError
+            } else {
+                scope.launch { snackbarHostState.showSnackbar(msg) }
+            }
+        }
+    }
     val qrScanLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
     ) { result ->
@@ -183,6 +202,7 @@ fun ProfilesScreen(
             if (showEditor) {
                 editorFeedbackMessage = msg
                 editorFeedbackIsError = true
+                editorFeedbackVersion++
             } else {
                 scope.launch { snackbarHostState.showSnackbar(msg) }
             }
@@ -194,6 +214,7 @@ fun ProfilesScreen(
         showEditor = true
         editorFeedbackMessage = context.getString(R.string.profiles_toml_imported_msg)
         editorFeedbackIsError = false
+        editorFeedbackVersion++
     }
     val importResolversLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
@@ -206,8 +227,14 @@ fun ProfilesScreen(
                 ResolverAnalyzer.analyzeAndNormalize(text, fileName)
             }
             if (result == null || result.normalizedText.isBlank()) {
-                editorFeedbackMessage = context.getString(R.string.profiles_resolvers_empty_msg)
-                editorFeedbackIsError = true
+                val msg = context.getString(R.string.profiles_resolvers_empty_msg)
+                if (showEditor) {
+                    editorFeedbackMessage = msg
+                    editorFeedbackIsError = true
+                    editorFeedbackVersion++
+                } else {
+                    snackbarHostState.showSnackbar(msg)
+                }
                 return@launch
             }
             importedResolvers = result
@@ -221,6 +248,7 @@ fun ProfilesScreen(
             )
             editorFeedbackMessage = context.getString(R.string.profiles_resolvers_imported_stats_msg, statsDetails)
             editorFeedbackIsError = false
+            editorFeedbackVersion++
         }
     }
 
@@ -236,6 +264,7 @@ fun ProfilesScreen(
                         IconButton(onClick = {
                             manageSubsFeedbackMessage = null
                             manageSubsFeedbackIsError = false
+                            manageSubsSession++
                             showManageSubscriptionsDialog = true
                         }) {
                             Icon(Icons.Filled.FolderSpecial, contentDescription = stringResource(R.string.profiles_subscriptions_manage))
@@ -372,6 +401,7 @@ fun ProfilesScreen(
                 saveEnabled = editingId == null || editingProfile != null,
                 feedbackMessage = editorFeedbackMessage,
                 feedbackIsError = editorFeedbackIsError,
+                feedbackVersion = editorFeedbackVersion,
                 onClearFeedback = {
                     editorFeedbackMessage = null
                     editorFeedbackIsError = false
@@ -551,23 +581,14 @@ fun ProfilesScreen(
             subscriptions = subscriptions,
             onDismiss = {
                 showManageSubscriptionsDialog = false
+                manageSubsSession++
                 manageSubsFeedbackMessage = null
                 manageSubsFeedbackIsError = false
             },
             onRefresh = { subId ->
                 manageSubsFeedbackMessage = null
                 manageSubsFeedbackIsError = false
-                viewModel.refreshSubscription(subId) { count, err ->
-                    val msg = err ?: context.getString(
-                        R.string.profiles_subscription_refreshed_msg, count ?: 0
-                    )
-                    if (showManageSubscriptionsDialog) {
-                        manageSubsFeedbackMessage = msg
-                        manageSubsFeedbackIsError = err != null
-                    } else {
-                        scope.launch { snackbarHostState.showSnackbar(msg) }
-                    }
-                }
+                viewModel.refreshSubscription(subId, manageSubsSession)
             },
             onDelete = { subId ->
                 viewModel.deleteSubscription(subId)
@@ -698,6 +719,7 @@ private fun ProfileEditorDialog(
     saveEnabled: Boolean,
     feedbackMessage: String? = null,
     feedbackIsError: Boolean = false,
+    feedbackVersion: Int = 0,
     onClearFeedback: () -> Unit = {},
     onImportToml: () -> Unit,
     onImportResolvers: () -> Unit,
@@ -723,6 +745,7 @@ private fun ProfileEditorDialog(
     var showKey by rememberSaveable { mutableStateOf(false) }
     var showResolversEditor by rememberSaveable { mutableStateOf(false) }
     var lastAppliedDraftVersion by rememberSaveable { mutableStateOf(0) }
+    var lastSeenFeedbackVersion by rememberSaveable { mutableStateOf(feedbackVersion) }
     val largeResolversText = resolvers.length > 6000
     val nameRequiredMsg = stringResource(R.string.profiles_name_required_msg)
     val domainRequiredMsg = stringResource(R.string.profiles_domain_required_msg)
@@ -782,6 +805,13 @@ private fun ProfileEditorDialog(
         }
     }
 
+    LaunchedEffect(feedbackVersion) {
+        if (feedbackVersion != lastSeenFeedbackVersion) {
+            lastSeenFeedbackVersion = feedbackVersion
+            validationMessage = null
+        }
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
@@ -814,224 +844,230 @@ private fun ProfileEditorDialog(
                         .verticalScroll(androidx.compose.foundation.rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = {
-                        name = it
-                        validationMessage = null
-                        onClearFeedback()
-                    },
-                    label = { Text(stringResource(R.string.profiles_name)) },
-                    isError = validationMessage == nameRequiredMsg,
-                    singleLine = true,
-                    textStyle = LocalTextStyle.current.copy(textDirection = TextDirection.Content),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                if (profile == null) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        OutlinedButton(
-                            onClick = onImportToml,
-                            modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(vertical = 12.dp, horizontal = 4.dp)
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(Icons.Filled.UploadFile, contentDescription = null)
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    stringResource(R.string.action_import_toml),
-                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                                    style = MaterialTheme.typography.labelMedium
-                                )
-                            }
-                        }
-                        OutlinedButton(
-                            onClick = onImportResolvers,
-                            modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(vertical = 12.dp, horizontal = 4.dp)
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(Icons.Filled.Description, contentDescription = null)
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    stringResource(R.string.profiles_import_resolvers_short),
-                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                                    style = MaterialTheme.typography.labelMedium
-                                )
-                            }
-                        }
-                    }
-                    val extraCount = importedDraft?.importedExtraSettingsCount ?: 0
-                    if (extraCount > 0) {
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = {
+                            name = it
+                            validationMessage = null
+                            onClearFeedback()
+                        },
+                        label = { Text(stringResource(R.string.profiles_name)) },
+                        isError = validationMessage == nameRequiredMsg,
+                        singleLine = true,
+                        textStyle = LocalTextStyle.current.copy(textDirection = TextDirection.Content),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (profile == null) {
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(MdvRadius.Md))
-                                .background(MdvColor.LogInfoContainer)
-                                .padding(horizontal = MdvSpace.S3, vertical = MdvSpace.S2),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(MdvSpace.S2)
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Filled.CheckCircle,
-                                contentDescription = null,
-                                tint = MdvColor.LogInfo,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                text = stringResource(R.string.profiles_toml_extra_settings_loaded, extraCount),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MdvColor.OnSurface
-                            )
+                            OutlinedButton(
+                                onClick = onImportToml,
+                                modifier = Modifier.weight(1f),
+                                contentPadding = PaddingValues(vertical = 12.dp, horizontal = 4.dp)
+                            ) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Icon(Icons.Filled.UploadFile, contentDescription = null)
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        stringResource(R.string.action_import_toml),
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                        style = MaterialTheme.typography.labelMedium
+                                    )
+                                }
+                            }
+                            OutlinedButton(
+                                onClick = onImportResolvers,
+                                modifier = Modifier.weight(1f),
+                                contentPadding = PaddingValues(vertical = 12.dp, horizontal = 4.dp)
+                            ) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Icon(Icons.Filled.Description, contentDescription = null)
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        stringResource(R.string.profiles_import_resolvers_short),
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                        style = MaterialTheme.typography.labelMedium
+                                    )
+                                }
+                            }
+                        }
+                        val extraCount = importedDraft?.importedExtraSettingsCount ?: 0
+                        if (extraCount > 0) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(MdvRadius.Md))
+                                    .background(MdvColor.LogInfoContainer)
+                                    .padding(horizontal = MdvSpace.S3, vertical = MdvSpace.S2),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(MdvSpace.S2)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.CheckCircle,
+                                    contentDescription = null,
+                                    tint = MdvColor.LogInfo,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = stringResource(R.string.profiles_toml_extra_settings_loaded, extraCount),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MdvColor.OnSurface
+                                )
+                            }
                         }
                     }
-                }
 
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    if (domainList.isNotEmpty()) {
-                        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-                        androidx.compose.foundation.layout.FlowRow(
-                            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            domainList.forEach { domain ->
-                                InputChip(
-                                    selected = false,
-                                    onClick = { },
-                                    label = { Text(domain) },
-                                    trailingIcon = {
-                                        IconButton(
-                                            onClick = { domainList.remove(domain) },
-                                            modifier = Modifier.size(16.dp)
-                                        ) {
-                                            Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.action_remove))
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        if (domainList.isNotEmpty()) {
+                            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                            androidx.compose.foundation.layout.FlowRow(
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                domainList.forEach { domain ->
+                                    InputChip(
+                                        selected = false,
+                                        onClick = { },
+                                        label = { Text(domain) },
+                                        trailingIcon = {
+                                            IconButton(
+                                                onClick = {
+                                                    domainList.remove(domain)
+                                                    validationMessage = null
+                                                    onClearFeedback()
+                                                },
+                                                modifier = Modifier.size(16.dp)
+                                            ) {
+                                                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.action_remove))
+                                            }
                                         }
+                                    )
+                                }
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            OutlinedTextField(
+                                value = newDomainInput,
+                                onValueChange = {
+                                    newDomainInput = it
+                                    validationMessage = null
+                                    onClearFeedback()
+                                },
+                                label = { Text(stringResource(R.string.profiles_domain_hint)) },
+                                isError = validationMessage == domainRequiredMsg,
+                                placeholder = {
+                                    if (isDomainInputFocused) {
+                                        Text(stringResource(R.string.profiles_domain_example))
+                                    }
+                                },
+                                singleLine = true,
+                                textStyle = LocalTextStyle.current.copy(textDirection = TextDirection.Ltr, textAlign = TextAlign.Left),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .onFocusChanged { focusState ->
+                                        isDomainInputFocused = focusState.isFocused
+                                    },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri)
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            FilledIconButton(
+                                onClick = {
+                                    val d = newDomainInput.trim()
+                                    if (d.isNotEmpty() && !domainList.contains(d)) {
+                                        domainList.add(d)
+                                        newDomainInput = ""
+                                        validationMessage = null
+                                        onClearFeedback()
+                                    }
+                                },
+                                modifier = Modifier.size(48.dp),
+                                colors = IconButtonDefaults.filledIconButtonColors(containerColor = ConnectedGreen)
+                            ) {
+                                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.profiles_add_domain), tint = MdvColor.Background)
+                            }
+                        }
+                    }
+
+                    OutlinedTextField(
+                        value = encryptionKey,
+                        onValueChange = {
+                            encryptionKey = it
+                            validationMessage = null
+                            onClearFeedback()
+                        },
+                        label = { Text(stringResource(R.string.profiles_encryption_key)) },
+                        isError = validationMessage == keyRequiredMsg,
+                        singleLine = true,
+                        textStyle = LocalTextStyle.current.copy(textDirection = TextDirection.Ltr, textAlign = TextAlign.Left),
+                        modifier = Modifier.fillMaxWidth(),
+                        visualTransformation = if (showKey) VisualTransformation.None else PasswordVisualTransformation(),
+                        trailingIcon = {
+                            IconButton(onClick = { showKey = !showKey }) {
+                                Icon(
+                                    if (showKey) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                                    contentDescription = if (showKey) {
+                                        stringResource(R.string.profiles_hide_sensitive)
+                                    } else {
+                                        stringResource(R.string.profiles_show_sensitive)
                                     }
                                 )
                             }
                         }
+                    )
+
+                    // Import Resolvers button for Edit mode (placed above the resolvers field)
+                    if (profile != null) {
+                        OutlinedButton(
+                            onClick = onImportResolvers,
+                            modifier = Modifier.fillMaxWidth(),
+                            contentPadding = PaddingValues(vertical = 8.dp)
+                        ) {
+                            Icon(Icons.Filled.Description, contentDescription = null, modifier = Modifier.size(20.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(stringResource(R.string.profiles_import_resolvers_short))
+                        }
                     }
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+                    if (!showResolversEditor && largeResolversText) {
+                        MdvCardHigh(modifier = Modifier.fillMaxWidth()) {
+                            Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(stringResource(R.string.profiles_large_resolvers_title, resolvers.lines().size))
+                                Text(
+                                    stringResource(R.string.profiles_large_resolvers_desc),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MdvColor.OnSurfaceVariant
+                                )
+                                OutlinedButton(onClick = { showResolversEditor = true }) {
+                                    Text(stringResource(R.string.profiles_edit_resolvers))
+                                }
+                            }
+                        }
+                    } else {
                         OutlinedTextField(
-                            value = newDomainInput,
+                            value = resolvers,
                             onValueChange = {
-                                newDomainInput = it
+                                resolvers = it
                                 validationMessage = null
                                 onClearFeedback()
                             },
-                            label = { Text(stringResource(R.string.profiles_domain_hint)) },
-                            isError = validationMessage == domainRequiredMsg,
-                            placeholder = {
-                                if (isDomainInputFocused) {
-                                    Text(stringResource(R.string.profiles_domain_example))
-                                }
-                            },
-                            singleLine = true,
+                            label = { Text(stringResource(R.string.profiles_resolvers_label)) },
+                            isError = validationMessage == resolverRequiredMsg,
                             textStyle = LocalTextStyle.current.copy(textDirection = TextDirection.Ltr, textAlign = TextAlign.Left),
-                            modifier = Modifier
-                                .weight(1f)
-                                .onFocusChanged { focusState ->
-                                    isDomainInputFocused = focusState.isFocused
-                                },
+                            modifier = Modifier.fillMaxWidth().height(120.dp),
+                            maxLines = 6,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri)
                         )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        FilledIconButton(
-                            onClick = {
-                                val d = newDomainInput.trim()
-                                if (d.isNotEmpty() && !domainList.contains(d)) {
-                                    domainList.add(d)
-                                    newDomainInput = ""
-                                }
-                            },
-                            modifier = Modifier.size(48.dp),
-                            colors = IconButtonDefaults.filledIconButtonColors(containerColor = ConnectedGreen)
-                        ) {
-                            Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.profiles_add_domain), tint = MdvColor.Background)
-                        }
                     }
-                }
-
-                OutlinedTextField(
-                    value = encryptionKey,
-                    onValueChange = {
-                        encryptionKey = it
-                        validationMessage = null
-                        onClearFeedback()
-                    },
-                    label = { Text(stringResource(R.string.profiles_encryption_key)) },
-                    isError = validationMessage == keyRequiredMsg,
-                    singleLine = true,
-                    textStyle = LocalTextStyle.current.copy(textDirection = TextDirection.Ltr, textAlign = TextAlign.Left),
-                    modifier = Modifier.fillMaxWidth(),
-                    visualTransformation = if (showKey) VisualTransformation.None else PasswordVisualTransformation(),
-                    trailingIcon = {
-                        IconButton(onClick = { showKey = !showKey }) {
-                            Icon(
-                                if (showKey) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                                contentDescription = if (showKey) {
-                                    stringResource(R.string.profiles_hide_sensitive)
-                                } else {
-                                    stringResource(R.string.profiles_show_sensitive)
-                                }
-                            )
-                        }
+                    liveStats?.let { stats ->
+                        ResolverImportStatsCard(stats)
                     }
-                )
-
-                // Import Resolvers button for Edit mode (placed above the resolvers field)
-                if (profile != null) {
-                    OutlinedButton(
-                        onClick = onImportResolvers,
-                        modifier = Modifier.fillMaxWidth(),
-                        contentPadding = PaddingValues(vertical = 8.dp)
-                    ) {
-                        Icon(Icons.Filled.Description, contentDescription = null, modifier = Modifier.size(20.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(stringResource(R.string.profiles_import_resolvers_short))
-                    }
-                }
-
-                if (!showResolversEditor && largeResolversText) {
-                    MdvCardHigh(modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(stringResource(R.string.profiles_large_resolvers_title, resolvers.lines().size))
-                            Text(
-                                stringResource(R.string.profiles_large_resolvers_desc),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MdvColor.OnSurfaceVariant
-                            )
-                            OutlinedButton(onClick = { showResolversEditor = true }) {
-                                Text(stringResource(R.string.profiles_edit_resolvers))
-                            }
-                        }
-                    }
-                } else {
-                    OutlinedTextField(
-                        value = resolvers,
-                        onValueChange = {
-                            resolvers = it
-                            validationMessage = null
-                            onClearFeedback()
-                        },
-                        label = { Text(stringResource(R.string.profiles_resolvers_label)) },
-                        isError = validationMessage == resolverRequiredMsg,
-                        textStyle = LocalTextStyle.current.copy(textDirection = TextDirection.Ltr, textAlign = TextAlign.Left),
-                        modifier = Modifier.fillMaxWidth().height(120.dp),
-                        maxLines = 6,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri)
-                    )
-                }
-                liveStats?.let { stats ->
-                    ResolverImportStatsCard(stats)
-                }
                 }
             }
         },
