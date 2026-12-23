@@ -24,6 +24,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.masterdns.vpn.R
@@ -57,7 +59,8 @@ fun MdvHomeHeader(onOpenInfo: () -> Unit) {
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontWeight = FontWeight.Bold,
                     color = MdvColor.Primary
-                )
+                ),
+                modifier = Modifier.semantics { heading() }
             )
         }
         FilledIconButton(

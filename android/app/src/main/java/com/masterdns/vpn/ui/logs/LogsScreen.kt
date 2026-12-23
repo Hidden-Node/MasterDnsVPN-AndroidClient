@@ -52,7 +52,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -180,14 +181,13 @@ fun LogsScreen(onBack: () -> Unit) {
                     IconButton(onClick = shareLogs) {
                         Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.logs_share))
                     }
-                    val autoState = stringResource(if (autoScrollEnabled) R.string.a11y_on else R.string.a11y_off)
                     FilledTonalIconButton(
                         onClick = {
                             autoScrollEnabled = !autoScrollEnabled
                         },
                         modifier = Modifier.semantics {
                             role = Role.Switch
-                            stateDescription = autoState
+                            toggleableState = ToggleableState(autoScrollEnabled)
                         }
                     ) {
                         Icon(Icons.Filled.AutoMode, contentDescription = stringResource(R.string.logs_auto))

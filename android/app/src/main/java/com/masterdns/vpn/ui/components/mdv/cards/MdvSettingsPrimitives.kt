@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -57,7 +58,8 @@ fun MdvSectionCard(
                 } else {
                     stringResource(R.string.action_show)
                 },
-                color = MdvColor.Primary
+                color = MdvColor.Primary,
+                modifier = Modifier.clearAndSetSemantics {}
             )
         }
     }

@@ -12,7 +12,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -40,6 +40,8 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -453,7 +455,10 @@ fun ProfilesScreen(
                 }
             } else {
                 LazyColumn(
-                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .selectableGroup(),
                     contentPadding = PaddingValues(MdvSpace.S4),
                     verticalArrangement = Arrangement.spacedBy(MdvSpace.S2)
                 ) {
@@ -579,14 +584,13 @@ fun ProfileCard(
     onShare: () -> Unit = {}
 ) {
     Card(
+        onClick = onSelect,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .selectable(
-                selected = profile.isSelected,
-                role = Role.RadioButton,
-                onClick = onSelect
-            ),
+            .semantics {
+                selected = profile.isSelected
+                role = Role.RadioButton
+            },
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (profile.isSelected)
@@ -1472,7 +1476,11 @@ private fun ManageSubscriptionsDialog(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Column(modifier = Modifier.weight(1f)) {
+                                    Column(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .semantics(mergeDescendants = true) {}
+                                    ) {
                                         Text(sub.name, style = MaterialTheme.typography.titleSmall)
                                         Text(
                                             sub.url,

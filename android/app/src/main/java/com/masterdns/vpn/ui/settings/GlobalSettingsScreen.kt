@@ -13,6 +13,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -86,7 +87,9 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
@@ -183,6 +186,7 @@ private fun LanguageCard() {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .selectableGroup()
                         .padding(horizontal = MdvSpace.S2, vertical = MdvSpace.S1)
                 ) {
                     options.forEach { option ->
@@ -472,7 +476,8 @@ fun GlobalSettingsScreen(vm: GlobalSettingsViewModel = viewModel()) {
                                         Text(
                                             stringResource(R.string.split_tunnel_empty_apps_warning),
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = MdvColor.Error
+                                            color = MdvColor.Error,
+                                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                                         )
                                     }
                                 }

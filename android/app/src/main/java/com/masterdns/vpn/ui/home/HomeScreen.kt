@@ -194,7 +194,8 @@ fun HomeScreen(
                     statusColor = statusColor,
                     profileDisplayName = profileDisplayName,
                     isConnected = isConnected,
-                    isTransitioning = isConnecting || isDisconnecting,
+                    isConnecting = isConnecting,
+                    isDisconnecting = isDisconnecting,
                     pulseScale = pulseScale,
                     onToggleVpn = toggleVpn,
                     modifier = modifier
@@ -244,7 +245,8 @@ private fun HomeHeroSection(
     statusColor: Color,
     profileDisplayName: String,
     isConnected: Boolean,
-    isTransitioning: Boolean,
+    isConnecting: Boolean,
+    isDisconnecting: Boolean,
     pulseScale: Float,
     onToggleVpn: () -> Unit,
     modifier: Modifier = Modifier
@@ -261,8 +263,9 @@ private fun HomeHeroSection(
         Spacer(modifier = Modifier.height(MdvSpace.S6))
         MdvConnectionNodeButton(
             isConnected = isConnected,
-            isTransitioning = isTransitioning,
-            shouldPulse = isTransitioning,
+            isConnecting = isConnecting,
+            isDisconnecting = isDisconnecting,
+            shouldPulse = isConnecting || isDisconnecting,
             pulseScale = pulseScale,
             statusColor = statusColor,
             onToggle = onToggleVpn

@@ -385,8 +385,6 @@
     <!-- Spoken by TalkBack only -->
     <string name="a11y_expanded">已展开</string>
     <string name="a11y_collapsed">已折叠</string>
-    <string name="a11y_on">已开启</string>
-    <string name="a11y_off">已关闭</string>
     <string name="a11y_working">处理中</string>
     <string name="a11y_cancel_connection">取消连接</string>
     <string name="a11y_profile_share">分享 %1$s</string>

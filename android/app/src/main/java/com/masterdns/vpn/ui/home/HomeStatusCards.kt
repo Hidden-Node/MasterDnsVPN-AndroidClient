@@ -103,8 +103,7 @@ fun MdvConnectionTelemetryCard(
                         color = statusColor,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                        overflow = TextOverflow.Ellipsis
                     )
                     if (vpnState == VpnManager.VpnState.CONNECTING) {
                         androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(2.dp))
@@ -155,7 +154,9 @@ fun MdvConnectionTelemetryCard(
                         modifier = Modifier.padding(MdvSpace.S3)
                     ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .semantics(mergeDescendants = true) {},
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
@@ -187,7 +188,9 @@ fun MdvConnectionTelemetryCard(
                             val rejectedLabel = stringResource(R.string.home_status_rejected)
                             androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(8.dp))
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .semantics(mergeDescendants = true) {},
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(
@@ -244,7 +247,9 @@ fun MdvConnectionTelemetryCard(
                         modifier = Modifier.padding(horizontal = MdvSpace.S3, vertical = MdvSpace.S2)
                     ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .semantics(mergeDescendants = true) {},
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {

@@ -385,8 +385,6 @@
     <!-- Spoken by TalkBack only -->
     <string name="a11y_expanded">Развёрнуто</string>
     <string name="a11y_collapsed">Свёрнуто</string>
-    <string name="a11y_on">Включено</string>
-    <string name="a11y_off">Выключено</string>
     <string name="a11y_working">Выполняется</string>
     <string name="a11y_cancel_connection">Отменить подключение</string>
     <string name="a11y_profile_share">Поделиться %1$s</string>

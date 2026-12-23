@@ -25,7 +25,8 @@ import com.masterdns.vpn.ui.theme.supportsEnhancedGlow
 @Composable
 fun MdvConnectionNodeButton(
     isConnected: Boolean,
-    isTransitioning: Boolean,
+    isConnecting: Boolean,
+    isDisconnecting: Boolean,
     shouldPulse: Boolean,
     pulseScale: Float,
     statusColor: Color,
@@ -77,8 +78,8 @@ fun MdvConnectionNodeButton(
                 Icon(
                     imageVector = Icons.Filled.PowerSettingsNew,
                     contentDescription = when {
-                        isConnected -> stringResource(R.string.home_disconnect)
-                        isTransitioning -> stringResource(R.string.a11y_cancel_connection)
+                        isConnected || isDisconnecting -> stringResource(R.string.home_disconnect)
+                        isConnecting -> stringResource(R.string.a11y_cancel_connection)
                         else -> stringResource(R.string.home_connect)
                     },
                     modifier = Modifier.size(48.dp),

@@ -385,8 +385,6 @@
     <!-- Spoken by TalkBack only -->
     <string name="a11y_expanded">باز</string>
     <string name="a11y_collapsed">بسته</string>
-    <string name="a11y_on">روشن</string>
-    <string name="a11y_off">خاموش</string>
     <string name="a11y_working">در حال انجام</string>
     <string name="a11y_cancel_connection">لغو اتصال</string>
     <string name="a11y_profile_share">اشتراک‌گذاری %1$s</string>

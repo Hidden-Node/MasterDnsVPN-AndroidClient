@@ -395,8 +395,6 @@
     <!-- Spoken by TalkBack only -->
     <string name="a11y_expanded">Expanded</string>
     <string name="a11y_collapsed">Collapsed</string>
-    <string name="a11y_on">On</string>
-    <string name="a11y_off">Off</string>
     <string name="a11y_working">Working</string>
     <string name="a11y_cancel_connection">Cancel connection</string>
     <string name="a11y_profile_share">Share %1$s</string>
