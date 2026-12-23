@@ -382,4 +382,17 @@
     <string name="profiles_subscription_share_qr">订阅二维码</string>
     <string name="profiles_subscription_chip_label">%1$s (%2$d)</string>
     <string name="profiles_subscription_fetch_failed">获取订阅失败</string>
+    <!-- Spoken by TalkBack only -->
+    <string name="a11y_expanded">已展开</string>
+    <string name="a11y_collapsed">已折叠</string>
+    <string name="a11y_on">已开启</string>
+    <string name="a11y_off">已关闭</string>
+    <string name="a11y_working">处理中</string>
+    <string name="a11y_cancel_connection">取消连接</string>
+    <string name="a11y_profile_share">分享 %1$s</string>
+    <string name="a11y_profile_edit">编辑 %1$s</string>
+    <string name="a11y_profile_settings">%1$s 的设置</string>
+    <string name="a11y_profile_delete">删除 %1$s</string>
+    <string name="a11y_subscription_share_qr">%1$s 的二维码</string>
+    <string name="a11y_subscription_refresh">刷新 %1$s</string>
 </resources>
