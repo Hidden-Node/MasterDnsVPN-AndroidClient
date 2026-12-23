@@ -47,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -251,7 +252,7 @@ private fun SummaryStatCell(
     modifier: Modifier = Modifier
 ) {
     Column(
-        modifier = modifier,
+        modifier = modifier.semantics(mergeDescendants = true) {},
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
@@ -290,7 +291,9 @@ private fun ResolverRuntimeCard(item: ResolverRuntimeItem) {
         ) {
             // Header: Resolver endpoint + Domain + Status/Tier badge
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics(mergeDescendants = true) {},
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -413,7 +416,9 @@ private fun MetricCell(
         modifier = modifier
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = MdvSpace.S2, vertical = 6.dp)
+            modifier = Modifier
+                .padding(horizontal = MdvSpace.S2, vertical = 6.dp)
+                .semantics(mergeDescendants = true) {}
         ) {
             Text(
                 text = label,

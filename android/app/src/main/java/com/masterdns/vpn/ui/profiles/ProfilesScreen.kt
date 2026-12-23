@@ -12,6 +12,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -35,6 +36,11 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -573,8 +579,14 @@ fun ProfileCard(
     onShare: () -> Unit = {}
 ) {
     Card(
-        onClick = onSelect,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .selectable(
+                selected = profile.isSelected,
+                role = Role.RadioButton,
+                onClick = onSelect
+            ),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (profile.isSelected)
@@ -591,7 +603,7 @@ fun ProfileCard(
             if (profile.isSelected) {
                 Icon(
                     Icons.Filled.CheckCircle,
-                    contentDescription = stringResource(R.string.profiles_selected),
+                    contentDescription = null,
                     tint = ConnectedGreen,
                     modifier = Modifier.size(24.dp)
                 )
@@ -612,16 +624,16 @@ fun ProfileCard(
             }
 
             IconButton(onClick = onShare, modifier = Modifier.size(36.dp)) {
-                Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.profiles_share), modifier = Modifier.size(18.dp))
+                Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.a11y_profile_share, profile.name), modifier = Modifier.size(18.dp))
             }
             IconButton(onClick = onEdit, modifier = Modifier.size(36.dp)) {
-                Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.profiles_edit), modifier = Modifier.size(18.dp))
+                Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.a11y_profile_edit, profile.name), modifier = Modifier.size(18.dp))
             }
             IconButton(onClick = onSettings, modifier = Modifier.size(36.dp)) {
-                Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.profiles_settings), modifier = Modifier.size(18.dp))
+                Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.a11y_profile_settings, profile.name), modifier = Modifier.size(18.dp))
             }
             IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {
-                Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.profiles_delete), modifier = Modifier.size(18.dp))
+                Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.a11y_profile_delete, profile.name), modifier = Modifier.size(18.dp))
             }
         }
     }
@@ -1378,11 +1390,21 @@ private fun AddSubscriptionDialog(
                     Text(
                         text = localError!!,
                         color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                     )
                 }
                 if (isLoading) {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(top = MdvSpace.S2))
+                    val working = stringResource(R.string.a11y_working)
+                    LinearProgressIndicator(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = MdvSpace.S2)
+                            .semantics {
+                                contentDescription = working
+                                liveRegion = LiveRegionMode.Polite
+                            }
+                    )
                 }
             }
         },
@@ -1426,7 +1448,15 @@ private fun ManageSubscriptionsDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(MdvSpace.S2)) {
                 if (isRefreshing) {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    val working = stringResource(R.string.a11y_working)
+                    LinearProgressIndicator(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics {
+                                contentDescription = working
+                                liveRegion = LiveRegionMode.Polite
+                            }
+                    )
                 }
                 if (subscriptions.isEmpty()) {
                     Text(stringResource(R.string.profiles_empty_title))
@@ -1465,19 +1495,19 @@ private fun ManageSubscriptionsDialog(
                                         IconButton(onClick = { sharingSub = sub }, enabled = !isRefreshing) {
                                             Icon(
                                                 Icons.Filled.QrCode2,
-                                                contentDescription = stringResource(R.string.profiles_subscription_share_qr)
+                                                contentDescription = stringResource(R.string.a11y_subscription_share_qr, sub.name)
                                             )
                                         }
                                         IconButton(onClick = { onRefresh(sub.id) }, enabled = !isRefreshing) {
                                             Icon(
                                                 Icons.Filled.Sync,
-                                                contentDescription = stringResource(R.string.profiles_subscriptions_sync_all)
+                                                contentDescription = stringResource(R.string.a11y_subscription_refresh, sub.name)
                                             )
                                         }
                                         IconButton(onClick = { pendingDeleteSub = sub }, enabled = !isRefreshing) {
                                             Icon(
                                                 Icons.Filled.Delete,
-                                                contentDescription = stringResource(R.string.profiles_delete),
+                                                contentDescription = stringResource(R.string.a11y_profile_delete, sub.name),
                                                 tint = MaterialTheme.colorScheme.error
                                             )
                                         }

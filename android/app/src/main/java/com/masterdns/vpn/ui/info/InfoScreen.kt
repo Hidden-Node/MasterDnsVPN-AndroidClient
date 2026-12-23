@@ -38,6 +38,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextDecoration
@@ -150,7 +153,11 @@ fun InfoScreen(onBack: () -> Unit) {
                         modifier = Modifier.padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Text(stringResource(R.string.info_project_links), style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            stringResource(R.string.info_project_links),
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.semantics { heading() }
+                        )
                         InfoLinkRow(
                             title = stringResource(R.string.info_main_github),
                             link = mainGithubLink,
@@ -175,7 +182,11 @@ fun InfoScreen(onBack: () -> Unit) {
                         modifier = Modifier.padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text(stringResource(R.string.info_version_info), style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            stringResource(R.string.info_version_info),
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.semantics { heading() }
+                        )
                         InfoValueRow(label = stringResource(R.string.info_app_version), value = BuildConfig.VERSION_NAME)
                         InfoValueRow(label = stringResource(R.string.info_upstream_engine), value = engineVersion)
                     }
@@ -191,7 +202,7 @@ private fun InfoLinkRow(title: String, link: String, onOpen: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(10.dp))
-            .clickable(onClick = onOpen)
+            .clickable(role = Role.Button, onClick = onOpen)
             .padding(horizontal = 8.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
@@ -210,7 +221,7 @@ private fun InfoLinkRow(title: String, link: String, onOpen: () -> Unit) {
         Spacer(modifier = Modifier.width(10.dp))
         Icon(
             imageVector = Icons.Filled.OpenInNew,
-            contentDescription = stringResource(R.string.info_open_link),
+            contentDescription = null,
             tint = MdvColor.PrimaryContainer
         )
     }
@@ -223,6 +234,7 @@ private fun InfoValueRow(label: String, value: String) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .background(MdvColor.Surface.copy(alpha = 0.75f))
+            .semantics(mergeDescendants = true) {}
             .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
         Text(

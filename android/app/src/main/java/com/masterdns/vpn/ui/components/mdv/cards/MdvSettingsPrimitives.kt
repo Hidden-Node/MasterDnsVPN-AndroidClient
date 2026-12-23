@@ -14,6 +14,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import com.masterdns.vpn.R
 import com.masterdns.vpn.ui.theme.MdvColor
@@ -26,9 +29,12 @@ fun MdvSectionCard(
     onToggle: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val expandedState = stringResource(if (expanded) R.string.a11y_expanded else R.string.a11y_collapsed)
     Card(
         onClick = onToggle,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics { stateDescription = expandedState },
         colors = CardDefaults.cardColors(containerColor = MdvColor.SurfaceHigh)
     ) {
         Row(
@@ -41,7 +47,9 @@ fun MdvSectionCard(
                 text = title,
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                 color = MdvColor.PrimaryContainer,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { heading() }
             )
             Text(
                 text = if (expanded) {

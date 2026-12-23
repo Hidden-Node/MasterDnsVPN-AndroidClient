@@ -45,6 +45,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
@@ -258,6 +261,7 @@ private fun HomeHeroSection(
         Spacer(modifier = Modifier.height(MdvSpace.S6))
         MdvConnectionNodeButton(
             isConnected = isConnected,
+            isTransitioning = isTransitioning,
             shouldPulse = isTransitioning,
             pulseScale = pulseScale,
             statusColor = statusColor,
@@ -289,7 +293,8 @@ private fun HomeStatusSummary(
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.sp
             ),
-            color = statusColor
+            color = statusColor,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
         )
         Text(
             text = profileName,

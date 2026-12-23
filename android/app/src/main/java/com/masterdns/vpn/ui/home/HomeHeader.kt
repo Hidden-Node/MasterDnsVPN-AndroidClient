@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.masterdns.vpn.R
@@ -40,14 +41,14 @@ fun MdvHomeHeader(onOpenInfo: () -> Unit) {
         Row(
             modifier = Modifier
                 .clip(RoundedCornerShape(MdvRadius.Md))
-                .clickable { onOpenInfo() }
+                .clickable(role = Role.Button) { onOpenInfo() }
                 .heightIn(min = 48.dp)
                 .padding(horizontal = MdvSpace.S2, vertical = MdvSpace.S1),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Image(
                 painter = painterResource(id = R.drawable.ic_launcher_foreground_raw),
-                contentDescription = stringResource(R.string.home_open_info),
+                contentDescription = null,
                 modifier = Modifier.size(32.dp)
             )
             androidx.compose.foundation.layout.Spacer(modifier = Modifier.width(MdvSpace.S2))

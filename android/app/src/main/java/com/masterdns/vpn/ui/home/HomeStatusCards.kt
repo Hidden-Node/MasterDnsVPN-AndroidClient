@@ -1,6 +1,5 @@
 package com.masterdns.vpn.ui.home
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,6 +18,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -99,7 +103,8 @@ fun MdvConnectionTelemetryCard(
                         color = statusColor,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                     )
                     if (vpnState == VpnManager.VpnState.CONNECTING) {
                         androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(2.dp))
@@ -115,7 +120,12 @@ fun MdvConnectionTelemetryCard(
                     vpnState == VpnManager.VpnState.CONNECTED ||
                     vpnState == VpnManager.VpnState.CONNECTING
                 ) {
-                    Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(start = 8.dp)) {
+                    Column(
+                        horizontalAlignment = Alignment.End,
+                        modifier = Modifier
+                            .padding(start = 8.dp)
+                            .semantics(mergeDescendants = true) {}
+                    ) {
                         Text(
                             text = stringResource(R.string.home_status_session),
                             style = MaterialTheme.typography.labelSmall,
@@ -161,11 +171,13 @@ fun MdvConnectionTelemetryCard(
                             )
                         }
                         androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(8.dp))
+                        val scanLabel = stringResource(R.string.home_status_dns_scan)
                         LinearProgressIndicator(
                             progress = { scanProgress },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(6.dp),
+                                .height(6.dp)
+                                .semantics { contentDescription = scanLabel },
                             color = MdvColor.PrimaryContainer,
                             trackColor = MdvColor.SurfaceBright,
                             strokeCap = androidx.compose.ui.graphics.StrokeCap.Round
@@ -249,11 +261,13 @@ fun MdvConnectionTelemetryCard(
                             )
                         }
                         androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(6.dp))
+                        val bgScanLabel = stringResource(R.string.home_status_background_scan)
                         LinearProgressIndicator(
                             progress = { bgProgress },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(4.dp),
+                                .height(4.dp)
+                                .semantics { contentDescription = bgScanLabel },
                             color = MdvColor.PrimaryDim,
                             trackColor = MdvColor.SurfaceBright,
                             strokeCap = androidx.compose.ui.graphics.StrokeCap.Round
@@ -269,7 +283,9 @@ fun MdvConnectionTelemetryCard(
                     shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
                     color = ConnectingAmber.copy(alpha = 0.12f),
                     border = androidx.compose.foundation.BorderStroke(1.dp, ConnectingAmber.copy(alpha = 0.4f)),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = MdvSpace.S3, vertical = 10.dp),
@@ -279,7 +295,9 @@ fun MdvConnectionTelemetryCard(
                             text = "⚠",
                             style = MaterialTheme.typography.titleMedium,
                             color = ConnectingAmber,
-                            modifier = Modifier.padding(end = 8.dp)
+                            modifier = Modifier
+                                .padding(end = 8.dp)
+                                .clearAndSetSemantics {}
                         )
                         Text(
                             text = connectionWarning,
@@ -300,7 +318,9 @@ fun MdvConnectionTelemetryCard(
                 ) {
                     // Download Column
                     androidx.compose.material3.Surface(
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .semantics(mergeDescendants = true) {},
                         shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
                         color = MdvColor.SurfaceHigh
                     ) {
@@ -331,7 +351,9 @@ fun MdvConnectionTelemetryCard(
 
                     // Upload Column
                     androidx.compose.material3.Surface(
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .semantics(mergeDescendants = true) {},
                         shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
                         color = MdvColor.SurfaceHigh
                     ) {
@@ -369,31 +391,56 @@ fun MdvConnectionTelemetryCard(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     if (scanStatus.activeResolvers > 0) {
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .semantics(mergeDescendants = true) {},
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
                             Text(stringResource(R.string.home_status_active_resolvers), style = MaterialTheme.typography.bodySmall, color = MdvColor.OnSurfaceVariant)
                             Text(scanStatus.activeResolvers.toString(), style = MaterialTheme.typography.bodySmall, color = MdvColor.OnSurface, fontWeight = FontWeight.Bold)
                         }
                         androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(4.dp))
                     }
                     if (scanStatus.syncedUploadMtu > 0 || scanStatus.syncedDownloadMtu > 0) {
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .semantics(mergeDescendants = true) {},
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
                             Text(stringResource(R.string.home_status_synced_mtu), style = MaterialTheme.typography.bodySmall, color = MdvColor.OnSurfaceVariant)
                             Text("${scanStatus.syncedUploadMtu} / ${scanStatus.syncedDownloadMtu}", style = MaterialTheme.typography.bodySmall, color = MdvColor.OnSurface, fontWeight = FontWeight.Bold)
                         }
                         androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(4.dp))
                     }
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics(mergeDescendants = true) {},
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
                         Text(stringResource(R.string.home_status_socks5_proxy), style = MaterialTheme.typography.bodySmall, color = MdvColor.OnSurfaceVariant)
                         Text("$proxyHost:$proxyPort", style = MaterialTheme.typography.bodySmall, color = MdvColor.OnSurface, fontWeight = FontWeight.Bold)
                     }
                     if (socksAuthEnabled && socksUser.isNotBlank()) {
                         androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(4.dp))
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .semantics(mergeDescendants = true) {},
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
                             Text(stringResource(R.string.home_status_socks5_auth), style = MaterialTheme.typography.bodySmall, color = MdvColor.OnSurfaceVariant)
                             Text(stringResource(R.string.home_status_enabled), style = MaterialTheme.typography.bodySmall, color = MdvColor.OnSurface, fontWeight = FontWeight.Bold)
                         }
                         androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(2.dp))
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .semantics(mergeDescendants = true) {},
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
                             Text(stringResource(R.string.home_status_credentials), style = MaterialTheme.typography.bodySmall, color = MdvColor.OnSurfaceVariant)
                             Text("$socksUser:$socksPass", style = MaterialTheme.typography.bodySmall, color = MdvColor.OnSurfaceVariant)
                         }
@@ -410,9 +457,8 @@ fun MdvProfileSelectorCard(
     onNavigateToProfiles: () -> Unit
 ) {
     MdvCardHigh(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onNavigateToProfiles)
+        modifier = Modifier.fillMaxWidth(),
+        onClick = onNavigateToProfiles
     ) {
         Row(
             modifier = Modifier
@@ -449,7 +495,9 @@ fun MdvErrorCard(msg: String) {
             text = msg,
             style = MaterialTheme.typography.bodyMedium,
             color = DisconnectedRed,
-            modifier = Modifier.padding(MdvSpace.S3),
+            modifier = Modifier
+                .padding(MdvSpace.S3)
+                .semantics { liveRegion = LiveRegionMode.Polite },
             textAlign = TextAlign.Center
         )
     }

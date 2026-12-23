@@ -48,6 +48,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -175,9 +180,16 @@ fun LogsScreen(onBack: () -> Unit) {
                     IconButton(onClick = shareLogs) {
                         Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.logs_share))
                     }
-                    FilledTonalIconButton(onClick = {
-                        autoScrollEnabled = !autoScrollEnabled
-                    }) {
+                    val autoState = stringResource(if (autoScrollEnabled) R.string.a11y_on else R.string.a11y_off)
+                    FilledTonalIconButton(
+                        onClick = {
+                            autoScrollEnabled = !autoScrollEnabled
+                        },
+                        modifier = Modifier.semantics {
+                            role = Role.Switch
+                            stateDescription = autoState
+                        }
+                    ) {
                         Icon(Icons.Filled.AutoMode, contentDescription = stringResource(R.string.logs_auto))
                     }
                     Text(
@@ -188,7 +200,9 @@ fun LogsScreen(onBack: () -> Unit) {
                         },
                         style = MaterialTheme.typography.labelMedium,
                         color = MdvColor.OnSurfaceVariant,
-                        modifier = Modifier.padding(end = MdvSpace.S1)
+                        modifier = Modifier
+                            .padding(end = MdvSpace.S1)
+                            .clearAndSetSemantics {}
                     )
                     IconButton(onClick = { VpnManager.clearLogs() }) {
                         Icon(Icons.Filled.DeleteSweep, contentDescription = stringResource(R.string.logs_clear))
@@ -300,7 +314,11 @@ private fun LogStatCard(
     accent: Color
 ) {
     MdvCardLow(modifier = modifier.heightIn(min = 64.dp)) {
-        Column(modifier = Modifier.padding(horizontal = MdvSpace.S3, vertical = MdvSpace.S2)) {
+        Column(
+            modifier = Modifier
+                .padding(horizontal = MdvSpace.S3, vertical = MdvSpace.S2)
+                .semantics(mergeDescendants = true) {}
+        ) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.labelSmall,
@@ -330,6 +348,7 @@ private fun LogEntryCard(item: UiLogItem) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(MdvSpace.S3)
+                    .semantics(mergeDescendants = true) {}
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
