@@ -59,6 +59,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -277,6 +278,11 @@ fun SettingsScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val showMessage: (String) -> Unit = { message ->
+        keyboardController?.hide()
+        scope.launch { snackbarHostState.showSnackbar(message) }
+    }
     val sections = remember { configFields.groupBy { it.section } }
     val sectionOrder = remember { configFields.map { it.section }.distinct() }
     val sectionExpanded = remember {
@@ -301,7 +307,7 @@ fun SettingsScreen(
             context.contentResolver.openOutputStream(uri, "wt")?.bufferedWriter()?.use {
                 it.write(content)
             }
-            scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.settings_toml_exported_msg)) }
+            showMessage(context.getString(R.string.settings_toml_exported_msg))
         }
         pendingExportContent = null
     }
@@ -314,7 +320,7 @@ fun SettingsScreen(
             viewModel.importAndSaveToml(text, fieldsState.toMap()) { updated ->
                 fieldsState.clear()
                 fieldsState.putAll(updated)
-                scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.settings_toml_imported_msg)) }
+                showMessage(context.getString(R.string.settings_toml_imported_msg))
             }
         }
     }
@@ -331,6 +337,7 @@ fun SettingsScreen(
                     ResolverAnalyzer.analyzeAndNormalize(text, fileName)
                 }
                 if (result == null || result.normalizedText.isBlank()) {
+                    keyboardController?.hide()
                     snackbarHostState.showSnackbar(context.getString(R.string.settings_resolvers_empty_msg))
                     return@launch
                 }
@@ -342,6 +349,7 @@ fun SettingsScreen(
                     result.stats.duplicateResolvers,
                     result.stats.invalidLines
                 )
+                keyboardController?.hide()
                 snackbarHostState.showSnackbar(
                     context.getString(R.string.settings_resolvers_imported_stats_msg, statsDetails)
                 )
@@ -366,7 +374,7 @@ fun SettingsScreen(
                 )
             }
             fieldsState["MTU_EXPORT_URI"] = uri.toString()
-            scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.settings_mtu_destination_msg)) }
+            showMessage(context.getString(R.string.settings_mtu_destination_msg))
         }
     }
 
@@ -384,7 +392,7 @@ fun SettingsScreen(
                     IconButton(
                         onClick = {
                             viewModel.saveSettings(selected, fieldsState.toMap())
-                            scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.settings_saved_msg)) }
+                            showMessage(context.getString(R.string.settings_saved_msg))
                         }
                     ) {
                         Icon(Icons.Filled.Save, contentDescription = stringResource(R.string.action_save))
@@ -472,14 +480,12 @@ fun SettingsScreen(
                                             )
                                         )
                                     }.onFailure { err ->
-                                        scope.launch {
-                                            snackbarHostState.showSnackbar(
-                                                context.getString(
-                                                    R.string.settings_file_picker_error,
-                                                    err.message ?: context.getString(R.string.common_unknown_error)
-                                                )
+                                        showMessage(
+                                            context.getString(
+                                                R.string.settings_file_picker_error,
+                                                err.message ?: context.getString(R.string.common_unknown_error)
                                             )
-                                        }
+                                        )
                                     }
                                 },
                                 icon = Icons.Filled.UploadFile
@@ -565,7 +571,7 @@ fun SettingsScreen(
                             text = stringResource(R.string.action_save_settings),
                             onClick = {
                                 viewModel.saveSettings(selected, fieldsState.toMap())
-                                scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.settings_saved_msg)) }
+                                showMessage(context.getString(R.string.settings_saved_msg))
                             },
                             modifier = Modifier.fillMaxWidth(),
                             icon = Icons.Filled.Save

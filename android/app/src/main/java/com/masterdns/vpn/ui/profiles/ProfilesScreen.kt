@@ -127,6 +127,10 @@ fun ProfilesScreen(
     var showImportProfilesDialog by rememberSaveable { mutableStateOf(false) }
     var initialImportText by rememberSaveable { mutableStateOf("") }
     var importDialogSession by rememberSaveable { mutableStateOf(0) }
+    var editorFeedbackMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    var editorFeedbackIsError by rememberSaveable { mutableStateOf(false) }
+    var manageSubsFeedbackMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    var manageSubsFeedbackIsError by rememberSaveable { mutableStateOf(false) }
     val context = androidx.compose.ui.platform.LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -175,14 +179,21 @@ fun ProfilesScreen(
             tomlContent = text
         )
         if (draft == null) {
-            scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.profiles_invalid_toml_msg)) }
+            val msg = context.getString(R.string.profiles_invalid_toml_msg)
+            if (showEditor) {
+                editorFeedbackMessage = msg
+                editorFeedbackIsError = true
+            } else {
+                scope.launch { snackbarHostState.showSnackbar(msg) }
+            }
             return@rememberLauncherForActivityResult
         }
         importedDraft = draft
         importedDraftVersion++
         editingId = null
         showEditor = true
-        scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.profiles_toml_imported_msg)) }
+        editorFeedbackMessage = context.getString(R.string.profiles_toml_imported_msg)
+        editorFeedbackIsError = false
     }
     val importResolversLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
@@ -195,7 +206,8 @@ fun ProfilesScreen(
                 ResolverAnalyzer.analyzeAndNormalize(text, fileName)
             }
             if (result == null || result.normalizedText.isBlank()) {
-                snackbarHostState.showSnackbar(context.getString(R.string.profiles_resolvers_empty_msg))
+                editorFeedbackMessage = context.getString(R.string.profiles_resolvers_empty_msg)
+                editorFeedbackIsError = true
                 return@launch
             }
             importedResolvers = result
@@ -207,9 +219,8 @@ fun ProfilesScreen(
                 result.stats.duplicateResolvers,
                 result.stats.invalidLines
             )
-            snackbarHostState.showSnackbar(
-                context.getString(R.string.profiles_resolvers_imported_stats_msg, statsDetails)
-            )
+            editorFeedbackMessage = context.getString(R.string.profiles_resolvers_imported_stats_msg, statsDetails)
+            editorFeedbackIsError = false
         }
     }
 
@@ -222,7 +233,11 @@ fun ProfilesScreen(
                 onBack = onBack,
                 actions = {
                     if (subscriptions.isNotEmpty()) {
-                        IconButton(onClick = { showManageSubscriptionsDialog = true }) {
+                        IconButton(onClick = {
+                            manageSubsFeedbackMessage = null
+                            manageSubsFeedbackIsError = false
+                            showManageSubscriptionsDialog = true
+                        }) {
                             Icon(Icons.Filled.FolderSpecial, contentDescription = stringResource(R.string.profiles_subscriptions_manage))
                         }
                         IconButton(
@@ -304,6 +319,8 @@ fun ProfilesScreen(
                                     editingId = null
                                     importedDraft = null
                                     importedResolvers = null
+                                    editorFeedbackMessage = null
+                                    editorFeedbackIsError = false
                                     showEditor = true
                                 }
                             )
@@ -353,6 +370,12 @@ fun ProfilesScreen(
                 importedDraftVersion = importedDraftVersion,
                 importedResolvers = importedResolvers,
                 saveEnabled = editingId == null || editingProfile != null,
+                feedbackMessage = editorFeedbackMessage,
+                feedbackIsError = editorFeedbackIsError,
+                onClearFeedback = {
+                    editorFeedbackMessage = null
+                    editorFeedbackIsError = false
+                },
                 onImportToml = {
                     importLauncher.launch(
                         arrayOf(
@@ -383,12 +406,16 @@ fun ProfilesScreen(
                     editingId = null
                     importedDraft = null
                     importedResolvers = null
+                    editorFeedbackMessage = null
+                    editorFeedbackIsError = false
                 },
                 onDismiss = {
                     showEditor = false
                     editingId = null
                     importedDraft = null
                     importedResolvers = null
+                    editorFeedbackMessage = null
+                    editorFeedbackIsError = false
                 }
             )
         }
@@ -446,6 +473,8 @@ fun ProfilesScreen(
                                 editingId = null
                                 importedDraft = null
                                 importedResolvers = null
+                                editorFeedbackMessage = null
+                                editorFeedbackIsError = false
                                 showEditor = true
                             }) {
                                 Text(stringResource(R.string.profiles_create))
@@ -469,6 +498,8 @@ fun ProfilesScreen(
                             onSettings = { onOpenSettings(profile.id) },
                             onEdit = {
                                 editingId = profile.id
+                                editorFeedbackMessage = null
+                                editorFeedbackIsError = false
                                 showEditor = true
                             },
                             onDelete = { pendingDeleteId = profile.id },
@@ -518,21 +549,32 @@ fun ProfilesScreen(
     if (showManageSubscriptionsDialog) {
         ManageSubscriptionsDialog(
             subscriptions = subscriptions,
-            onDismiss = { showManageSubscriptionsDialog = false },
+            onDismiss = {
+                showManageSubscriptionsDialog = false
+                manageSubsFeedbackMessage = null
+                manageSubsFeedbackIsError = false
+            },
             onRefresh = { subId ->
+                manageSubsFeedbackMessage = null
+                manageSubsFeedbackIsError = false
                 viewModel.refreshSubscription(subId) { count, err ->
-                    scope.launch {
-                        val msg = err ?: context.getString(
-                            R.string.profiles_subscription_refreshed_msg, count ?: 0
-                        )
-                        snackbarHostState.showSnackbar(msg)
+                    val msg = err ?: context.getString(
+                        R.string.profiles_subscription_refreshed_msg, count ?: 0
+                    )
+                    if (showManageSubscriptionsDialog) {
+                        manageSubsFeedbackMessage = msg
+                        manageSubsFeedbackIsError = err != null
+                    } else {
+                        scope.launch { snackbarHostState.showSnackbar(msg) }
                     }
                 }
             },
             onDelete = { subId ->
                 viewModel.deleteSubscription(subId)
             },
-            isRefreshing = isRefreshingSubscriptions
+            isRefreshing = isRefreshingSubscriptions,
+            feedbackMessage = manageSubsFeedbackMessage,
+            feedbackIsError = manageSubsFeedbackIsError
         )
     }
 
@@ -654,6 +696,9 @@ private fun ProfileEditorDialog(
     // after process death: saving then would route to addProfile and duplicate
     // the row (editingProfile null + id-0 entity). Re-enabled on load.
     saveEnabled: Boolean,
+    feedbackMessage: String? = null,
+    feedbackIsError: Boolean = false,
+    onClearFeedback: () -> Unit = {},
     onImportToml: () -> Unit,
     onImportResolvers: () -> Unit,
     onSave: (ProfileEntity) -> Unit,
@@ -749,17 +794,32 @@ private fun ProfileEditorDialog(
             )
         },
         text = {
+            val activeBanner: Pair<String, Boolean>? =
+                validationMessage?.let { it to true }
+                    ?: feedbackMessage?.let { it to feedbackIsError }
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(androidx.compose.foundation.rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(MdvSpace.S2)
             ) {
+                activeBanner?.let { (message, isError) ->
+                    DialogFeedbackBanner(
+                        message = message,
+                        isError = isError
+                    )
+                }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f, fill = false)
+                        .verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = {
                         name = it
                         validationMessage = null
+                        onClearFeedback()
                     },
                     label = { Text(stringResource(R.string.profiles_name)) },
                     isError = validationMessage == nameRequiredMsg,
@@ -864,6 +924,7 @@ private fun ProfileEditorDialog(
                             onValueChange = {
                                 newDomainInput = it
                                 validationMessage = null
+                                onClearFeedback()
                             },
                             label = { Text(stringResource(R.string.profiles_domain_hint)) },
                             isError = validationMessage == domainRequiredMsg,
@@ -903,6 +964,7 @@ private fun ProfileEditorDialog(
                     onValueChange = {
                         encryptionKey = it
                         validationMessage = null
+                        onClearFeedback()
                     },
                     label = { Text(stringResource(R.string.profiles_encryption_key)) },
                     isError = validationMessage == keyRequiredMsg,
@@ -957,6 +1019,7 @@ private fun ProfileEditorDialog(
                         onValueChange = {
                             resolvers = it
                             validationMessage = null
+                            onClearFeedback()
                         },
                         label = { Text(stringResource(R.string.profiles_resolvers_label)) },
                         isError = validationMessage == resolverRequiredMsg,
@@ -969,12 +1032,6 @@ private fun ProfileEditorDialog(
                 liveStats?.let { stats ->
                     ResolverImportStatsCard(stats)
                 }
-                validationMessage?.let { message ->
-                    Text(
-                        text = message,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error
-                    )
                 }
             }
         },
@@ -1441,7 +1498,9 @@ private fun ManageSubscriptionsDialog(
     onDismiss: () -> Unit,
     onRefresh: (subId: Long) -> Unit,
     onDelete: (subId: Long) -> Unit,
-    isRefreshing: Boolean
+    isRefreshing: Boolean,
+    feedbackMessage: String? = null,
+    feedbackIsError: Boolean = false
 ) {
     var pendingDeleteSub by remember { mutableStateOf<SubscriptionEntity?>(null) }
     var sharingSub by remember { mutableStateOf<SubscriptionEntity?>(null) }
@@ -1460,6 +1519,12 @@ private fun ManageSubscriptionsDialog(
                                 contentDescription = working
                                 liveRegion = LiveRegionMode.Polite
                             }
+                    )
+                }
+                feedbackMessage?.let { msg ->
+                    DialogFeedbackBanner(
+                        message = msg,
+                        isError = feedbackIsError
                     )
                 }
                 if (subscriptions.isEmpty()) {
@@ -1576,6 +1641,39 @@ private fun SubscriptionQrDialog(
         clipboardLabel = subscription.name,
         onDismiss = onDismiss
     )
+}
+
+@Composable
+private fun DialogFeedbackBanner(
+    message: String,
+    isError: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val containerColor = if (isError) MdvColor.ErrorContainer else MdvColor.LogInfoContainer
+    val tint = if (isError) MdvColor.Error else MdvColor.LogInfo
+    val icon = if (isError) Icons.Filled.ErrorOutline else Icons.Filled.CheckCircle
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(MdvRadius.Md))
+            .background(containerColor)
+            .padding(horizontal = MdvSpace.S3, vertical = MdvSpace.S2)
+            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(MdvSpace.S2)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(16.dp)
+        )
+        Text(
+            text = message,
+            style = MaterialTheme.typography.labelMedium,
+            color = MdvColor.OnSurface
+        )
+    }
 }
 
 @Composable

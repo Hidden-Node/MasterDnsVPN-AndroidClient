@@ -86,6 +86,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -256,6 +257,11 @@ fun GlobalSettingsScreen(vm: GlobalSettingsViewModel = viewModel()) {
     var activeTab by rememberSaveable { mutableStateOf("AVAILABLE") }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val showMessage: (String) -> Unit = { message ->
+        keyboardController?.hide()
+        scope.launch { snackbarHostState.showSnackbar(message) }
+    }
     val clipboardManager = LocalClipboardManager.current
     var menuExpanded by remember { mutableStateOf(false) }
     var draftAppSelection by rememberSaveable(current.splitPackagesCsv, saver = Saver<MutableState<MutableSet<String>>, List<String>>(save = { it.value.toList() }, restore = { mutableStateOf(it.toMutableSet()) })) { mutableStateOf(parseCsv(current.splitPackagesCsv).toMutableSet()) }
@@ -310,7 +316,7 @@ fun GlobalSettingsScreen(vm: GlobalSettingsViewModel = viewModel()) {
                                 onClick = {
                                     menuExpanded = false
                                     clipboardManager.setText(AnnotatedString(draft.toExportJson()))
-                                    scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.global_settings_copied_msg)) }
+                                    showMessage(context.getString(R.string.global_settings_copied_msg))
                                 }
                             )
                             DropdownMenuItem(
@@ -322,12 +328,12 @@ fun GlobalSettingsScreen(vm: GlobalSettingsViewModel = viewModel()) {
                                         val imported = parseImportedSettings(text)
                                         if (imported != null) {
                                             draft = imported
-                                            scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.global_settings_imported_msg)) }
+                                            showMessage(context.getString(R.string.global_settings_imported_msg))
                                         } else {
-                                            scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.global_settings_parse_failed_msg)) }
+                                            showMessage(context.getString(R.string.global_settings_parse_failed_msg))
                                         }
                                     } else {
-                                        scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.global_clipboard_empty_msg)) }
+                                        showMessage(context.getString(R.string.global_clipboard_empty_msg))
                                     }
                                 }
                             )

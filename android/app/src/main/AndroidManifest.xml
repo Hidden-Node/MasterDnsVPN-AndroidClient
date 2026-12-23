@@ -41,6 +41,7 @@
             android:name=".MainActivity"
             android:exported="true"
             android:theme="@style/Theme.MasterDnsVPN"
+            android:windowSoftInputMode="adjustResize"
             android:launchMode="singleTask">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
