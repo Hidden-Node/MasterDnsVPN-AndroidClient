@@ -1,5 +1,6 @@
 package com.masterdns.vpn.service
 
+import android.app.PendingIntent
 import android.content.Intent
 import android.net.VpnService
 import android.os.Build
@@ -51,7 +52,7 @@ class VpnTileService : TileService() {
     private fun connectFromTileIfReady() {
         val prepareIntent = VpnService.prepare(this)
         if (prepareIntent != null) {
-            startActivityAndCollapse(prepareIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            launchAndCollapse(prepareIntent, requestCode = 1)
             return
         }
 
@@ -69,30 +70,37 @@ class VpnTileService : TileService() {
         }
     }
 
+    private fun launchAndCollapse(intent: Intent, requestCode: Int) {
+        val targetIntent = intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            val pendingIntent = PendingIntent.getActivity(
+                this,
+                requestCode,
+                targetIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            startActivityAndCollapse(pendingIntent)
+        } else {
+            @Suppress("DEPRECATION")
+            startActivityAndCollapse(targetIntent)
+        }
+    }
+
     private fun openApp() {
-        val intent = Intent(this, MainActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        startActivityAndCollapse(intent)
+        launchAndCollapse(Intent(this, MainActivity::class.java), requestCode = 0)
     }
 
     private fun updateTile() {
         val tile = qsTile ?: return
-        when (VpnManager.state.value) {
-            VpnManager.VpnState.CONNECTED -> {
-                tile.state = Tile.STATE_ACTIVE
-                tile.label = getString(R.string.app_name)
-                tile.subtitle = getString(R.string.home_state_connected)
-            }
-            VpnManager.VpnState.CONNECTING -> {
-                tile.state = Tile.STATE_ACTIVE
-                tile.label = getString(R.string.app_name)
-                tile.subtitle = getString(R.string.home_state_connecting)
-            }
-            else -> {
-                tile.state = Tile.STATE_INACTIVE
-                tile.label = getString(R.string.app_name)
-                tile.subtitle = getString(R.string.home_state_disconnected)
-            }
+        val (tileState, subtitleRes) = when (VpnManager.state.value) {
+            VpnManager.VpnState.CONNECTED -> Tile.STATE_ACTIVE to R.string.home_state_connected
+            VpnManager.VpnState.CONNECTING -> Tile.STATE_ACTIVE to R.string.home_state_connecting
+            else -> Tile.STATE_INACTIVE to R.string.home_state_disconnected
+        }
+        tile.state = tileState
+        tile.label = getString(R.string.app_name)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            tile.subtitle = getString(subtitleRes)
         }
         tile.updateTile()
     }

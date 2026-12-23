@@ -522,13 +522,17 @@ class MasterDnsVpnService : VpnService() {
                 if (isStopping) return
 
                 VpnManager.appendLog("Underlying network changed, updating VPN underlying network...")
-                setUnderlyingNetworks(arrayOf(network))
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP_MR1) {
+                    setUnderlyingNetworks(arrayOf(network))
+                }
             }
 
             override fun onLost(network: android.net.Network) {
                 if (isStopping) return
                 VpnManager.appendLog("Underlying network lost, resetting VPN underlying network...")
-                setUnderlyingNetworks(null)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP_MR1) {
+                    setUnderlyingNetworks(null)
+                }
             }
         }
         try {

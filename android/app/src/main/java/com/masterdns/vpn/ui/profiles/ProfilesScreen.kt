@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.*
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -101,7 +102,7 @@ fun ProfilesScreen(
     val subscriptions by viewModel.subscriptions.collectAsState()
     val isRefreshingSubscriptions by viewModel.isRefreshingSubscriptions.collectAsState()
     var showAddSubscriptionDialog by rememberSaveable { mutableStateOf(false) }
-    var addSubscriptionSession by rememberSaveable { mutableStateOf(0) }
+    var addSubscriptionSession by rememberSaveable { mutableIntStateOf(0) }
     var addSubscriptionError by rememberSaveable { mutableStateOf<String?>(null) }
     var prefilledSubscriptionUrl by rememberSaveable { mutableStateOf("") }
     var showManageSubscriptionsDialog by rememberSaveable { mutableStateOf(false) }
@@ -119,20 +120,20 @@ fun ProfilesScreen(
     var importedDraft by rememberSaveable(stateSaver = ParsedProfileTomlSaver) {
         mutableStateOf<ParsedProfileToml?>(null)
     }
-    var importedDraftVersion by rememberSaveable { mutableStateOf(0) }
+    var importedDraftVersion by rememberSaveable { mutableIntStateOf(0) }
     var importedResolvers by remember { mutableStateOf<ResolverImportResult?>(null) }
     var pendingDeleteId by rememberSaveable { mutableStateOf<Long?>(null) }
     var sharingProfile by remember { mutableStateOf<ProfileEntity?>(null) }
     var showAddMenu by rememberSaveable { mutableStateOf(false) }
     var showImportProfilesDialog by rememberSaveable { mutableStateOf(false) }
     var initialImportText by rememberSaveable { mutableStateOf("") }
-    var importDialogSession by rememberSaveable { mutableStateOf(0) }
+    var importDialogSession by rememberSaveable { mutableIntStateOf(0) }
     var editorFeedbackMessage by rememberSaveable { mutableStateOf<String?>(null) }
     var editorFeedbackIsError by rememberSaveable { mutableStateOf(false) }
-    var editorFeedbackVersion by rememberSaveable { mutableStateOf(0) }
+    var editorFeedbackVersion by rememberSaveable { mutableIntStateOf(0) }
     var manageSubsFeedbackMessage by rememberSaveable { mutableStateOf<String?>(null) }
     var manageSubsFeedbackIsError by rememberSaveable { mutableStateOf(false) }
-    var manageSubsSession by rememberSaveable { mutableStateOf(0) }
+    var manageSubsSession by rememberSaveable { mutableIntStateOf(0) }
     val context = androidx.compose.ui.platform.LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -744,8 +745,8 @@ private fun ProfileEditorDialog(
     var validationMessage by rememberSaveable { mutableStateOf<String?>(null) }
     var showKey by rememberSaveable { mutableStateOf(false) }
     var showResolversEditor by rememberSaveable { mutableStateOf(false) }
-    var lastAppliedDraftVersion by rememberSaveable { mutableStateOf(0) }
-    var lastSeenFeedbackVersion by rememberSaveable { mutableStateOf(feedbackVersion) }
+    var lastAppliedDraftVersion by rememberSaveable { mutableIntStateOf(0) }
+    var lastSeenFeedbackVersion by rememberSaveable { mutableIntStateOf(feedbackVersion) }
     val largeResolversText = resolvers.length > 6000
     val nameRequiredMsg = stringResource(R.string.profiles_name_required_msg)
     val domainRequiredMsg = stringResource(R.string.profiles_domain_required_msg)

@@ -144,8 +144,10 @@ object VpnManager {
     private fun cachedFormatter(pattern: String): SimpleDateFormat {
         val holder: ThreadLocal<SimpleDateFormat> = synchronized(formatterCacheLock) {
             formatterCache.getOrPut(pattern) {
-                ThreadLocal.withInitial {
-                    SimpleDateFormat(pattern, Locale.US).apply { isLenient = false }
+                object : ThreadLocal<SimpleDateFormat>() {
+                    override fun initialValue(): SimpleDateFormat {
+                        return SimpleDateFormat(pattern, Locale.US).apply { isLenient = false }
+                    }
                 }
             }
         }

@@ -106,9 +106,6 @@
     <string name="profiles_subscription_empty_title">此订阅中未找到配置文件</string>
     <string name="profiles_create">创建配置文件</string>
     <string name="profiles_add">添加配置文件</string>
-    <string name="profiles_selected">已选</string>
-    <string name="profiles_edit">编辑</string>
-    <string name="profiles_settings">设置</string>
     <string name="profiles_delete">删除</string>
     <string name="profiles_delete_confirm_title">删除配置文件？</string>
     <string name="profiles_delete_confirm_message">删除“%1$s”？此操作无法撤销。</string>
@@ -185,7 +182,6 @@
     <string name="info_app_version">应用版本</string>
     <string name="info_upstream_engine">上游引擎</string>
     <string name="info_app_logo">应用图标</string>
-    <string name="info_open_link">打开链接</string>
     <string name="channel_vpn_service">VPN 服务</string>
     <string name="channel_vpn_service_description">%1$s 连接状态</string>
     <string name="notification_connected">VPN 已连接</string>

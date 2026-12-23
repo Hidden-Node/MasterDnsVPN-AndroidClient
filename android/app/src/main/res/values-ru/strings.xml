@@ -106,9 +106,6 @@
     <string name="profiles_subscription_empty_title">В этой подписке нет профилей</string>
     <string name="profiles_create">Создать профиль</string>
     <string name="profiles_add">Добавить профиль</string>
-    <string name="profiles_selected">Выбран</string>
-    <string name="profiles_edit">Изменить</string>
-    <string name="profiles_settings">Настройки</string>
     <string name="profiles_delete">Удалить</string>
     <string name="profiles_delete_confirm_title">Удалить профиль?</string>
     <string name="profiles_delete_confirm_message">Удалить «%1$s»? Это действие нельзя отменить.</string>
@@ -185,7 +182,6 @@
     <string name="info_app_version">Версия приложения</string>
     <string name="info_upstream_engine">Ядро Upstream</string>
     <string name="info_app_logo">Логотип приложения</string>
-    <string name="info_open_link">Открыть ссылку</string>
     <string name="channel_vpn_service">Служба VPN</string>
     <string name="channel_vpn_service_description">Статус подключения %1$s</string>
     <string name="notification_connected">VPN подключен</string>

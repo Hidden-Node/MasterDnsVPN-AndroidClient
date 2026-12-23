@@ -106,9 +106,6 @@
     <string name="profiles_subscription_empty_title">هیچ پروفایلی در این سابسکریپشن یافت نشد</string>
     <string name="profiles_create">ایجاد پروفایل</string>
     <string name="profiles_add">افزودن پروفایل</string>
-    <string name="profiles_selected">انتخاب شده</string>
-    <string name="profiles_edit">ویرایش</string>
-    <string name="profiles_settings">تنظیمات</string>
     <string name="profiles_delete">حذف</string>
     <string name="profiles_delete_confirm_title">پروفایل حذف شود؟</string>
     <string name="profiles_delete_confirm_message">پروفایل «%1$s» حذف شود؟ این عملیات قابل بازگشت نیست.</string>
@@ -185,7 +182,6 @@
     <string name="info_app_version">نسخه برنامه</string>
     <string name="info_upstream_engine">Upstream Engine</string>
     <string name="info_app_logo">لوگوی برنامه</string>
-    <string name="info_open_link">باز کردن لینک</string>
     <string name="channel_vpn_service">سرویس VPN</string>
     <string name="channel_vpn_service_description">وضعیت اتصال %1$s</string>
     <string name="notification_connected">VPN متصل است</string>
